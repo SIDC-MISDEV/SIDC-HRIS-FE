@@ -9,12 +9,15 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
+import { EnumEmploymentStatus } from './enumEmploymentStatus';
 
 export interface CreateAssignmentItem { 
     positionId?: string;
     departmentId?: string;
     branchId?: string;
     strategicGroupId?: string;
+    employmentStatus?: EnumEmploymentStatus;
+    contractDuration?: string;
     effectiveFrom?: string;
     effectiveTo?: string;
     isCurrent?: boolean;

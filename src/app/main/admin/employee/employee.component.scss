@@ -41,3 +41,38 @@
     color: white;
     font-weight: bold;
 }
+
+
+
+#employee-page {
+    .filter-head {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+  
+    .custom-hr {
+      margin: 0.75rem 0 0;
+      transition: opacity 0.2s ease;
+  
+      &.hide {
+        opacity: 0;
+      }
+    }
+  }
+  
+  .upload-dropzone {
+    border: 2px dashed #d8d6de;
+    border-radius: 0.5rem;
+    padding: 2rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    color: #6e6b7b;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  
+    &:hover {
+      border-color: #7367f0;
+      background-color: rgba(115, 103, 240, 0.05);
+      color: #7367f0;
+    }
+  }

@@ -33,7 +33,7 @@ export class HomeComponent implements OnInit {
     { title: 'HR Policies', icon: 'file-text', url: '/application/hr-policies', moduleCode: ModuleCode.HrPolicies },
     { title: 'Reports', icon: 'pie-chart', url: '/application/report', moduleCode: ModuleCode.Reports },
     { title: 'Employees Information', icon: 'users', url: '/admin/employee-information', moduleCode: ModuleCode.Employees },
-    { title: 'Overview', icon: 'users', url: '/admin/employee-information/overview', moduleCode: ModuleCode.Employees },
+    // { title: 'Overview', icon: 'users', url: '/admin/employee-information/overview', moduleCode: ModuleCode.Employees },
   ];
 
   public cards: HomeCard[] = [

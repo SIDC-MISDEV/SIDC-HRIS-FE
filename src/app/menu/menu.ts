@@ -14,7 +14,7 @@ export const menu: CoreMenu[] = [
     id: 'employees-information',
     title: 'Employees Information',
     type: 'item',
-    role: ['ItemVerifierAdmin'],
+    role: ['ForIncubation'],
     icon: 'user',
     moduleCode: ModuleCode.Employees,
     url: 'admin/employee-information'

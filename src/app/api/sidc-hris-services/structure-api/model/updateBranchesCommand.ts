@@ -1,5 +1,5 @@
 /**
- * Employees Information API
+ * Structure API
  * A production-ready Clean Architecture template for .NET 10 by Mukesh Murugan
  *
  * OpenAPI spec version: v1
@@ -9,13 +9,11 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { EnumGender } from './enumGender';
 
-export interface UpdateDependentItem { 
+export interface UpdateBranchesCommand { 
     id?: string;
+    code?: string;
     name?: string;
-    relationship?: string;
-    gender?: EnumGender;
-    dateOfBirth?: string;
-    isBeneficiary?: boolean;
+    address?: string;
+    regionId?: string;
 }

@@ -1,5 +1,5 @@
 /**
- * Employees Information API
+ * Structure API
  * A production-ready Clean Architecture template for .NET 10 by Mukesh Murugan
  *
  * OpenAPI spec version: v1
@@ -10,13 +10,10 @@
  * Do not edit the class manually.
  */
 
-export interface UpdateAssignmentItem { 
+export interface UpdateDepartmentsCommand { 
     id?: string;
-    positionId?: string;
-    departmentId?: string;
-    branchId?: string;
-    strategicGroupId?: string;
-    effectiveFrom?: string;
-    effectiveTo?: string;
-    isCurrent?: boolean;
+    code?: string;
+    name?: string;
+    divisionId?: string;
+    managerEmployeeId?: string;
 }

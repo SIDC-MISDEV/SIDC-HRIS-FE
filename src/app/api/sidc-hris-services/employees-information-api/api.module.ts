@@ -5,8 +5,10 @@ import { HttpClient } from '@angular/common/http';
 
 import { EmployeeAddressesService } from './api/employeeAddresses.service';
 import { EmployeeAssignmentsService } from './api/employeeAssignments.service';
+import { EmployeeCompensationsService } from './api/employeeCompensations.service';
 import { EmployeeDependentsService } from './api/employeeDependents.service';
 import { EmployeeEducationsService } from './api/employeeEducations.service';
+import { EmployeeEmergencyContactsService } from './api/employeeEmergencyContacts.service';
 import { EmployeeGovernmentIdsService } from './api/employeeGovernmentIds.service';
 import { EmployeesService } from './api/employees.service';
 
@@ -17,8 +19,10 @@ import { EmployeesService } from './api/employees.service';
   providers: [
     EmployeeAddressesService,
     EmployeeAssignmentsService,
+    EmployeeCompensationsService,
     EmployeeDependentsService,
     EmployeeEducationsService,
+    EmployeeEmergencyContactsService,
     EmployeeGovernmentIdsService,
     EmployeesService ]
 })

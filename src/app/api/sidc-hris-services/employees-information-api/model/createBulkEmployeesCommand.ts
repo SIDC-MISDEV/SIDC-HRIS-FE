@@ -9,40 +9,8 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { CreateAddressItem } from './createAddressItem';
-import { CreateAssignmentItem } from './createAssignmentItem';
-import { CreateDependentItem } from './createDependentItem';
-import { CreateEducationItem } from './createEducationItem';
-import { CreateGovernmentIdsItem } from './createGovernmentIdsItem';
-import { EnumCivilStatus } from './enumCivilStatus';
-import { EnumGender } from './enumGender';
+import { CreateEmployeeItem } from './createEmployeeItem';
 
 export interface CreateBulkEmployeesCommand { 
-    employeeNumber?: string;
-    firstName?: string;
-    middleName?: string;
-    lastName?: string;
-    suffix?: string;
-    dateOfBirth?: string;
-    birthplace?: string;
-    gender?: EnumGender;
-    civilStatus?: EnumCivilStatus;
-    nationality?: string;
-    bloodType?: string;
-    memberCode?: string;
-    contactNumberOne?: string;
-    contactNumberTwo?: string;
-    email?: string;
-    mothersMaidenName?: string;
-    fathersName?: string;
-    photoUrl?: string;
-    dateHired?: string;
-    startDateAgencyEmployment?: string;
-    startDateProbationaryEmployment?: string;
-    startDateRegularEmployment?: string;
-    governmentIds?: CreateGovernmentIdsItem;
-    assignments?: Array<CreateAssignmentItem>;
-    educations?: Array<CreateEducationItem>;
-    dependents?: Array<CreateDependentItem>;
-    addresses?: Array<CreateAddressItem>;
+    employees?: Array<CreateEmployeeItem>;
 }

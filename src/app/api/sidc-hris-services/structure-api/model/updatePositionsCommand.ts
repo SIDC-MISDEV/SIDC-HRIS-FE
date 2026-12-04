@@ -1,5 +1,5 @@
 /**
- * Employees Information API
+ * Structure API
  * A production-ready Clean Architecture template for .NET 10 by Mukesh Murugan
  *
  * OpenAPI spec version: v1
@@ -9,15 +9,9 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { EnumEducationLevel } from './enumEducationLevel';
 
-export interface UpdateEducationItem { 
+export interface UpdatePositionsCommand { 
     id?: string;
-    level?: EnumEducationLevel;
-    schoolName?: string;
-    courseProgram?: string;
-    yearStarted?: number;
-    yearGraduated?: number;
-    isGraduate?: boolean;
-    honors?: string;
+    code?: string;
+    name?: string;
 }

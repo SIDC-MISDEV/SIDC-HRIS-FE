@@ -9,20 +9,29 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
+import { CreateAddressItem } from './createAddressItem';
+import { CreateAssignmentItem } from './createAssignmentItem';
+import { CreateDependentItem } from './createDependentItem';
+import { CreateEducationItem } from './createEducationItem';
+import { CreateEmergencyContact } from './createEmergencyContact';
+import { CreateEmployeeCompensationItem } from './createEmployeeCompensationItem';
+import { CreateGovernmentIdsItem } from './createGovernmentIdsItem';
 import { EnumCivilStatus } from './enumCivilStatus';
 import { EnumGender } from './enumGender';
 
-export interface CreateEmployeesCommand { 
+export interface CreateEmployeeItem { 
     employeeNumber?: string;
     firstName?: string;
     middleName?: string;
     lastName?: string;
     suffix?: string;
     dateOfBirth?: string;
+    livingGeneration?: string;
     birthplace?: string;
     gender?: EnumGender;
     civilStatus?: EnumCivilStatus;
     nationality?: string;
+    religion?: string;
     bloodType?: string;
     memberCode?: string;
     contactNumberOne?: string;
@@ -35,4 +44,12 @@ export interface CreateEmployeesCommand {
     startDateAgencyEmployment?: string;
     startDateProbationaryEmployment?: string;
     startDateRegularEmployment?: string;
+    isActive?: boolean;
+    governmentIds?: CreateGovernmentIdsItem;
+    assignments?: Array<CreateAssignmentItem>;
+    educations?: Array<CreateEducationItem>;
+    dependents?: Array<CreateDependentItem>;
+    addresses?: Array<CreateAddressItem>;
+    emergencyContacts?: Array<CreateEmergencyContact>;
+    compensations?: Array<CreateEmployeeCompensationItem>;
 }

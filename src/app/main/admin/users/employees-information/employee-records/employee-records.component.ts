@@ -1,11 +1,16 @@
 import { formatDate } from '@angular/common';
 import { Component, HostListener, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EmployeesService } from 'app/api/sidc-hris-services/employees-information-api';
-import { forkJoin, of } from 'rxjs';
-import { catchError, finalize } from 'rxjs/operators';
-
-// TODO: adjust this path to wherever your generated "Employee Development Records API" lives
+import { forkJoin, Observable, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import {
+  EmployeeAddressesService,
+  EmployeeAssignmentsService,
+  EmployeeCompensationsService,
+  EmployeeEmergencyContactsService,
+  EmployeeGovernmentIdsService,
+  EmployeesService
+} from 'app/api/sidc-hris-services/employees-information-api';
 import {
   DisciplinaryActionsService,
   EmployeeDisciplinaryCasesService,
@@ -14,304 +19,84 @@ import {
 } from 'app/api/sidc-hris-services/employee-development-records-api';
 
 /* =========================================================
-   1. TYPES: UI
+   LISTS (TODO: confirm numbers with your backend enums)
    ========================================================= */
-interface NavItem {
-  key: string;
-  label: string;
-  icon: string;
-  route: string;
-}
+const GENDERS = [
+  { value: 1, label: 'Male' },
+  { value: 2, label: 'Female' }
+];
 
-interface EducationRow {
-  label: string;
-  level: number | null;   // backend enum value; null = not mapped yet
-  hasCourse: boolean;     // false = Course/Program shows "-" instead of "n/a"
-}
+const CIVIL_STATUSES = [
+  { value: 1, label: 'Single' },
+  { value: 2, label: 'Married' },
+  { value: 3, label: 'Widowed' },
+  { value: 4, label: 'Separated' },
+  { value: 5, label: 'Annulled' }
+];
 
-/** Tables that have the Expand / Download / Print menu */
-type TableKey = 'movement' | 'training' | 'disciplinary';
+const EMPLOYMENT_STATUSES = [
+  { value: 1, label: 'Agency' },
+  { value: 2, label: 'Probationary' },
+  { value: 3, label: 'Contractual' },
+  { value: 4, label: 'Regular1' },
+  { value: 5, label: 'Regular2' },
+  { value: 6, label: 'Regular3' }
+];
 
-/** Cards that have an edit modal */
-type EditSection = 'job' | 'personal' | 'contact' | 'government';
+const MOVEMENT_TYPES = [
+  { value: 1, label: 'Hire' },
+  { value: 2, label: 'Promotion' },
+  { value: 3, label: 'Transfer' },
+  { value: 4, label: 'Lateral' },
+  { value: 5, label: 'Demotion' },
+  { value: 6, label: 'Separation' }
+];
 
-interface AddressForm {
-  street: string;
-  barangay: string;
-  city: string;
-  province: string;
-  zipCode: string;
-}
-
-/** Flat model bound to the edit modal (only the fields of the open section are shown) */
-interface EditForm {
-  // personal
-  gender: number | null;
-  dateOfBirth: string;
-  civilStatus: number | null;
-  birthplace: string;
-  mothersMaidenName: string;
-  nationality: string;
-  // address & contact
-  contactNumberOne: string;
-  contactNumberTwo: string;
-  email: string;
-  presentAddress: AddressForm;
-  permanentAddress: AddressForm;
-  // government ids
-  sssNumber: string;
-  pagIbigNumber: string;
-  philHealthNumber: string;
-  tinNumber: string;
-  healthCardNumber: string;
-  // job summary dates
-  dateHired: string;
-  startDateAgencyEmployment: string;
-  startDateProbationaryEmployment: string;
-  startDateRegularEmployment: string;
-}
-
-interface MovementRow {
-  description: string;
-  startDate: string;
-  positionFrom: string;
-  positionTo: string;
-  divisionFrom: string;
-  divisionTo: string;
-  departmentFrom: string;
-  departmentTo: string;
-}
-
-interface TrainingRow {
-  title: string;
-  date: string;       // ISO date
-  venue: string;
-}
-
-interface DisciplinaryRow {
-  date: string;       // ISO date
-  policy: string;
-  description: string;
-  sanction: string;
-}
-
-interface PerformanceEvaluation {
-  year: number;
-  pdfUrl: string | null;
-}
-
-interface PerformanceRating {
-  year: number;
-  rating: number;
-  position: string;
-  department: string;
-}
-
-interface ChartTick { y: number; label: string; }
-interface ChartPoint { x: number; y: number; rating: string; lines: string[]; }
-interface RatingChart {
-  left: number;
-  right: number;
-  bottom: number;
-  ticks: ChartTick[];
-  points: ChartPoint[];
-  polyline: string;
-}
-
-/* =========================================================
-   2. TYPES: API RESPONSE (getEmployeesByEmployeeNumber)
-   ========================================================= */
-interface GovernmentIdsDto {
-  sssNumber: string | null;
-  pagIbigNumber: string | null;
-  philHealthNumber: string | null;
-  tinNumber: string | null;
-  healthCardNumber: string | null;
-}
-
-interface EducationDto {
-  level: number;
-  schoolName: string;
-  courseProgram: string;
-  yearStarted: number;
-  yearGraduated: number | null;
-  isGraduate: boolean;
-  honors: string | null;
-}
-
-interface DependentDto {
-  name: string;
-  relationship: string;
-  gender: number;
-  dateOfBirth: string;
-  isBeneficiary: boolean;
-}
-
-interface AddressDto {
-  addressType: number;
-  street: string;
-  barangay: string;
-  city: string;
-  province: string;
-  zipCode: string;
-}
-
-interface AssignmentDto {
-  positionName: string | null;
-  departmentName: string | null;
-  branchName: string | null;
-  strategicGroupName: string | null;
-  employmentStatus: number;
-  movementType: number;
-  effectiveFrom: string;
-  effectiveTo: string | null;
-  isCurrent: boolean;
-  remarks: string | null;
-}
-
-interface EmployeeDetailDto {
-  id: string;
-  employeeNumber: string;
-  firstName: string;
-  middleName: string | null;
-  lastName: string;
-  suffix: string | null;
-  dateOfBirth: string;
-  birthplace: string;
-  gender: number;
-  civilStatus: number;
-  nationality: string;
-  bloodType: string;
-  memberCode: string | null;
-  contactNumberOne: string;
-  contactNumberTwo: string | null;
-  email: string;
-  mothersMaidenName: string;
-  fathersName: string;
-  photoUrl: string | null;
-  dateHired: string;
-  startDateAgencyEmployment: string | null;
-  startDateProbationaryEmployment: string | null;
-  startDateRegularEmployment: string | null;
-  endDate: string | null;
-  separationReason: string | null;
-  isActive: boolean;
-  governmentIds: GovernmentIdsDto;
-  educations: EducationDto[];
-  dependents: DependentDto[];
-  addresses: AddressDto[];
-  assignments: AssignmentDto[];
-}
-
-/* =========================================================
-   2b. TYPES: DEVELOPMENT RECORDS API RESPONSES
-   TODO: these field names are ASSUMED (the generated services return `any`).
-   Compare them with a real response and fix the names here; the mappers in
-   section 16b are the only other place that uses them.
-   ========================================================= */
-interface PagedResponse<T> {
-  items: T[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-}
-
-interface TrainingParticipantDto {
-  employeeId: string;
-  courseTitle: string;
-  startDate: string;
-  venue: string | null;
-}
-
-interface PerformanceEvaluationDto {
-  employeeId: string;
-  periodYear: number;
-  overallRating: number | null;
-  documentUrl: string | null;
-}
-
-interface DisciplinaryCaseDto {
-  id: string;
-  employeeId: string;
-  incidentDate: string;
-  policyViolated: string;
-  description: string;
-}
-
-interface DisciplinaryActionDto {
-  disciplinaryCaseId: string;
-  employeeId: string;
-  sanction: string;
-}
-
-/* =========================================================
-   3. CONSTANTS: ENUM LABELS
-   TODO: confirm all of these against your backend enums
-   ========================================================= */
-const EMPLOYMENT_STATUS: Record<number, string> = { 0: 'Regular', 1: 'Probationary', 2: 'Agency' };
-const GENDER: Record<number, string> = { 1: 'Male', 2: 'Female' };
-const CIVIL_STATUS: Record<number, string> = { 1: 'Single', 2: 'Married', 3: 'Widowed', 4: 'Separated' };
-
-// Placeholder values: only 0 appears in your sample data.
-const MOVEMENT_TYPE: Record<number, string> = {
-  0: 'New Hire',
-  1: 'Promotion',
-  2: 'Lateral Transfer',
-  3: 'Wage Adjustment',
-  4: 'Merit Increase'
-};
-
-/* =========================================================
-   3b. CONSTANTS: EDIT MODAL
-   ========================================================= */
-// TODO: confirm against your backend enum (same assumption as presentAddress / permanentAddress)
 const ADDRESS_PRESENT = 1;
 const ADDRESS_PERMANENT = 2;
 
-const toOptions = (map: Record<number, string>) =>
-  Object.keys(map).map(k => ({ value: Number(k), label: map[Number(k)] }));
-
-const EDIT_TITLES: Record<EditSection, string> = {
-  job: 'Edit Job Summary',
-  personal: 'Edit Personal Details',
-  contact: 'Edit Address and Contact Details',
-  government: 'Edit Government Membership Information'
-};
-
-/* =========================================================
-   4. CONSTANTS: EDUCATION TABLE ROWS
-   TODO: confirm the level numbers against your backend enum.
-   Only 1 = Bachelor's comes from your sample data; the rest are placeholders.
-   ========================================================= */
-const EDUCATION_ROWS: EducationRow[] = [
-  { label: 'Pre-Elementary',            level: 10, hasCourse: false },
-  { label: 'Elementary',                level: 11, hasCourse: false },
-  { label: 'Highschool (BEC)',          level: 12, hasCourse: false },
-  { label: 'Junior High School (K-12)', level: 13, hasCourse: false },
-  { label: 'Senior Highschool (K-12)',  level: 14, hasCourse: false },
-  { label: 'Vocational / Technical',    level: 15, hasCourse: true },
-  { label: 'Associate Degree',          level: 16, hasCourse: true },
-  { label: "Bachelor's Degree",         level: 1,  hasCourse: true },
-  { label: "Master's Degree",           level: 2,  hasCourse: true },
-  { label: 'Doctorate Degree',          level: 3,  hasCourse: true },
-  { label: 'Postdoctoral',              level: 17, hasCourse: true }
+// hasCourse = false -> the Course column shows "-"
+const EDUCATION_ROWS = [
+  { label: 'Pre-Elementary',            level: 1,  hasCourse: false },
+  { label: 'Elementary',                level: 2,  hasCourse: false },
+  { label: 'Highschool (BEC)',          level: 3,  hasCourse: false },
+  { label: 'Junior High School (K-12)', level: 4,  hasCourse: false },
+  { label: 'Senior Highschool (K-12)',  level: 5,  hasCourse: false },
+  { label: 'Vocational / Technical',    level: 6,  hasCourse: true },
+  { label: 'Associate Degree',          level: 7,  hasCourse: true },
+  { label: "Bachelor's Degree",         level: 8,  hasCourse: true },
+  { label: "Master's Degree",           level: 9,  hasCourse: true },
+  { label: 'Doctorate Degree',          level: 10, hasCourse: true },
+  { label: 'Postdoctoral',              level: 11, hasCourse: true }
 ];
 
-/* =========================================================
-   5. CONSTANTS: TABLE EXPORT TITLES
-   ========================================================= */
-const TABLE_TITLES: Record<TableKey, string> = {
+const TABLE_TITLES: any = {
   movement: 'Employee Movement (Personnel Action) History',
   training: 'Learning and Development Activities Attended',
   disciplinary: 'Summary of Disciplinary Action Received'
 };
 
-/* =========================================================
-   6. CONSTANTS: API PAGE SIZE
-   Large page so everything for one employee arrives in a single request.
-   ========================================================= */
 const PAGE_SIZE = 1000;
+
+interface EditField {
+  key: string;
+  label: string;
+  type: 'text' | 'number' | 'date' | 'email' | 'select';
+  options?: { value: any; label: string }[];
+  full?: boolean;
+  required?: boolean;
+}
+
+const toOptions = (list: { value: number; label: string }[]) => list;
+
+// addresses are split into 5 inputs each
+const addressFields = (prefix: string, title: string): EditField[] => [
+  { key: prefix + 'Street',   label: title + ' - Street',   type: 'text', full: true },
+  { key: prefix + 'Barangay', label: title + ' - Barangay', type: 'text' },
+  { key: prefix + 'City',     label: title + ' - City',     type: 'text' },
+  { key: prefix + 'Province', label: title + ' - Province', type: 'text' },
+  { key: prefix + 'ZipCode',  label: title + ' - Zip Code', type: 'text' }
+];
 
 @Component({
   selector: 'app-employee-records',
@@ -320,73 +105,70 @@ const PAGE_SIZE = 1000;
 })
 export class EmployeeRecordsComponent implements OnInit {
 
-  /* -------------------------------------------------------
-     7. STATE
-     ------------------------------------------------------- */
+  /* =========================================================
+     VARIABLES
+     ========================================================= */
   activeTab = 'overview';
   employeeNumber = '';
-
-  employee: EmployeeDetailDto | null = null;
+  employee: any = null;
   loading = false;
   errorMessage = '';
 
-  navItems: NavItem[] = [
-    { key: 'overview',     label: 'Overview',               icon: 'icon-user',     route: 'overview' },
-    { key: 'personal',     label: 'Personal Information',   icon: 'icon-id-card',  route: 'personal-information' },
-    { key: 'education',    label: 'Educational Background', icon: 'icon-book',     route: 'educational-background' },
-    { key: 'movement',     label: 'Movement History',       icon: 'icon-movement', route: 'movement-history' },
-    { key: 'training',     label: 'Training Records',       icon: 'icon-training', route: 'training-records' },
-    { key: 'performance',  label: 'Performance Records',    icon: 'icon-chart',    route: 'performance-records' },
-    { key: 'disciplinary', label: 'Disciplinary Records',   icon: 'icon-gavel',    route: 'disciplinary-records' }
+  navItems = [
+    { key: 'overview',     label: 'Overview',               icon: 'icon-user' },
+    { key: 'personal',     label: 'Personal Information',   icon: 'icon-id-card' },
+    { key: 'education',    label: 'Educational Background', icon: 'icon-book' },
+    { key: 'movement',     label: 'Movement History',       icon: 'icon-movement' },
+    { key: 'training',     label: 'Training Records',       icon: 'icon-training' },
+    { key: 'performance',  label: 'Performance Records',    icon: 'icon-chart' },
+    { key: 'disciplinary', label: 'Disciplinary Records',   icon: 'icon-gavel' }
   ];
 
-  // table data
-  movementRows: MovementRow[] = [];
-  trainingRows: TrainingRow[] = [];
-  disciplinaryRows: DisciplinaryRow[] = [];
-  evaluations: PerformanceEvaluation[] = [];
-  chart: RatingChart = this.buildChart([]);
+  movementRows: any[] = [];
+  trainingRows: any[] = [];
+  disciplinaryRows: any[] = [];
+  evaluations: any[] = [];
+  chart: any = this.makeChart([]);
 
-  // table toolbar (Expand / Download / Print)
-  openMenu: TableKey | null = null;
-  expandedKey: TableKey | null = null;
+  // Table menu
+  openMenu: string | null = null;
+  expandedKey: string | null = null;
 
-  // edit modal
-  editSection: EditSection | null = null;
-  editForm: EditForm = this.emptyForm();
+  // Edit modal
+  editModal: { key: string; title: string; fields: EditField[] } | null = null;
+  form: any = {};
   saving = false;
   saveError = '';
-  readonly genderOptions = toOptions(GENDER);
-  readonly civilStatusOptions = toOptions(CIVIL_STATUS);
 
-  /* -------------------------------------------------------
-     8. CONSTRUCTOR & LIFECYCLE
-     ------------------------------------------------------- */
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private employeesService: EmployeesService,
-    private trainingParticipantsService: EmployeeTrainingParticipantsService,
-    private performanceEvaluationsService: EmployeePerformanceEvaluationsService,
-    private disciplinaryCasesService: EmployeeDisciplinaryCasesService,
-    private disciplinaryActionsService: DisciplinaryActionsService
+    private trainingService: EmployeeTrainingParticipantsService,
+    private performanceService: EmployeePerformanceEvaluationsService,
+    private casesService: EmployeeDisciplinaryCasesService,
+    private actionsService: DisciplinaryActionsService,
+    private compensationsService: EmployeeCompensationsService,
+    private assignmentsService: EmployeeAssignmentsService,
+    private addressesService: EmployeeAddressesService,
+    private emergencyService: EmployeeEmergencyContactsService,
+    private governmentIdsService: EmployeeGovernmentIdsService
   ) { }
 
+  /* =========================================================
+     START
+     ========================================================= */
   ngOnInit(): void {
-    this.employeeNumber = this.route.snapshot.paramMap.get('employeeNumber') ?? '';
+    this.employeeNumber = this.route.snapshot.paramMap.get('employeeNumber') || '';
 
-    // Restore the active tab from the URL (?tab=personal) on load/refresh
-    const tabFromUrl = this.route.snapshot.queryParamMap.get('tab');
-    if (tabFromUrl && this.navItems.some(n => n.key === tabFromUrl)) {
-      this.activeTab = tabFromUrl;
+    const tab = this.route.snapshot.queryParamMap.get('tab');
+    if (this.navItems.some(n => n.key === tab)) {
+      this.activeTab = tab as string;
     }
 
     this.loadEmployee();
   }
 
-  /* -------------------------------------------------------
-     9. DATA LOADING
-     ------------------------------------------------------- */
   loadEmployee(): void {
     if (!this.employeeNumber) {
       this.errorMessage = 'No employee number provided.';
@@ -396,38 +178,28 @@ export class EmployeeRecordsComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.employeesService
-      .getEmployeesByEmployeeNumber(this.employeeNumber)
-      .pipe(finalize(() => (this.loading = false)))
-      .subscribe({
-        next: (res: EmployeeDetailDto) => {
-          this.employee = res;
-          this.movementRows = this.buildMovementRows(res.assignments ?? []);
-          this.loadDevelopmentRecords(res);
-        },
-        error: err => {
-          console.error('Failed to load employee', err);
-          this.errorMessage = 'Unable to load employee record. Please try again.';
-          this.employee = null;
-          this.movementRows = [];
-          this.trainingRows = [];
-          this.evaluations = [];
-          this.disciplinaryRows = [];
-          this.chart = this.buildChart([]);
-        }
-      });
+    this.employeesService.getEmployeesByEmployeeNumber(this.employeeNumber).subscribe({
+      next: (res: any) => {
+        this.loading = false;
+        this.employee = res;
+        this.movementRows = this.makeMovementRows(res.assignments || []);
+        this.loadTrainings();
+        this.loadPerformance();
+        this.loadDisciplinary();
+      },
+      error: err => {
+        this.loading = false;
+        console.error('Failed to load employee', err);
+        this.errorMessage = 'Unable to load employee record. Please try again.';
+        this.employee = null;
+      }
+    });
   }
 
-  /* -------------------------------------------------------
-     10. TAB NAVIGATION
-     ------------------------------------------------------- */
-  /** Called when a nav item is clicked: shows its section, hides the rest */
-  selectTab(item: NavItem): void {
+  selectTab(item: any): void {
     this.activeTab = item.key;
     this.expandedKey = null;
     this.openMenu = null;
-
-    // Keep the tab in the URL without reloading the page
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab: item.key },
@@ -435,190 +207,252 @@ export class EmployeeRecordsComponent implements OnInit {
     });
   }
 
-  isActive(key: string): boolean {
-    return this.activeTab === key;
-  }
-
-  /* -------------------------------------------------------
-     11. PROFILE CARD (left column)
-     ------------------------------------------------------- */
+  /* =========================================================
+     PROFILE + OVERVIEW
+     ========================================================= */
   get fullName(): string {
     const e = this.employee;
     if (!e) { return ''; }
-    const mi = e.middleName ? `${e.middleName.charAt(0)}.` : '';
-    return [e.firstName, mi, e.lastName, e.suffix].filter(Boolean).join(' ');
+    const middle = e.middleName ? e.middleName.charAt(0) + '.' : '';
+    return [e.firstName, middle, e.lastName, e.suffix].filter(p => p).join(' ');
   }
 
   get photoSrc(): string {
-    return this.employee?.photoUrl || 'assets/images/avatar-placeholder.png';
+    return (this.employee && this.employee.photoUrl) || 'assets/images/avatar-placeholder.png';
   }
 
-  /* -------------------------------------------------------
-     12. TAB: OVERVIEW
-     ------------------------------------------------------- */
-  get currentAssignment(): AssignmentDto | null {
-    const list = this.employee?.assignments ?? [];
-    return list.find(a => a.isCurrent) ?? list[0] ?? null;
+  get currentAssignment(): any {
+    const list = (this.employee && this.employee.assignments) || [];
+    return list.find((a: any) => a.isCurrent) || list[0] || null;
   }
 
   get employmentStatusLabel(): string {
     const a = this.currentAssignment;
-    return a ? EMPLOYMENT_STATUS[a.employmentStatus] ?? '' : '';
+    return a ? this.findLabel(EMPLOYMENT_STATUSES, a.employmentStatus) : '';
   }
 
   get workAddress(): string {
-    // TODO: filter by the addressType that means "work" once you know it
-    const a = this.employee?.addresses?.[0];
-    return a
-      ? [a.street, a.barangay, a.city, a.province, a.zipCode].filter(Boolean).join(', ')
-      : '';
+    // TODO: use the address type that means "work"
+    const list = (this.employee && this.employee.addresses) || [];
+    return list[0] ? this.joinAddress(list[0], true) : '';
   }
 
   get probationaryTenure(): string {
     const e = this.employee;
-    return this.tenureYears(
-      e?.startDateProbationaryEmployment,
-      e?.startDateRegularEmployment ?? e?.endDate
-    );
+    if (!e) { return '0.00'; }
+    return this.tenureYears(e.startDateProbationaryEmployment, e.startDateRegularEmployment || e.endDate);
   }
 
   get regularTenure(): string {
-    return this.tenureYears(this.employee?.startDateRegularEmployment, this.employee?.endDate);
+    const e = this.employee;
+    if (!e) { return '0.00'; }
+    return this.tenureYears(e.startDateRegularEmployment, e.endDate);
   }
 
+  get compensation(): any {
+    const list = (this.employee && this.employee.compensations) || [];
+    return list[0] || null;
+  }
+
+  // Quick action cards (not built yet)
   openJobDescription(): void { }
   openKpi(): void { }
   openCompetency(): void { }
 
-  /* -------------------------------------------------------
-     13. TAB: PERSONAL INFORMATION
-     ------------------------------------------------------- */
+  /* =========================================================
+     PERSONAL INFORMATION
+     ========================================================= */
   get age(): string {
-    const dob = this.employee?.dateOfBirth;
-    if (!dob) { return ''; }
+    if (!this.employee || !this.employee.dateOfBirth) { return ''; }
 
-    const b = new Date(dob);
-    const now = new Date();
-    let years = now.getFullYear() - b.getFullYear();
-    const hadBirthday =
-      now.getMonth() > b.getMonth() ||
-      (now.getMonth() === b.getMonth() && now.getDate() >= b.getDate());
-    if (!hadBirthday) { years--; }
+    const birth = new Date(this.employee.dateOfBirth);
+    const today = new Date();
+    let years = today.getFullYear() - birth.getFullYear();
 
-    return `${years} years old`;
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      years--;
+    }
+    return years + ' years old';
   }
 
   get qualifiedDependents(): number {
-    return this.employee?.dependents?.length ?? 0;
+    return ((this.employee && this.employee.dependents) || []).length;
   }
 
-  // TODO: confirm addressType values against your backend enum (assumed 1 = Present, 2 = Permanent)
   get presentAddress(): string {
-    return this.formatAddress(this.employee?.addresses?.find(a => a.addressType === 1));
+    return this.addressText(ADDRESS_PRESENT);
   }
 
   get permanentAddress(): string {
-    return this.formatAddress(this.employee?.addresses?.find(a => a.addressType === 2));
+    return this.addressText(ADDRESS_PERMANENT);
   }
 
-  /* -------------------------------------------------------
-     14. TAB: EDUCATIONAL BACKGROUND
-     ------------------------------------------------------- */
-  get educationTable() {
-    const records = this.employee?.educations ?? [];
-    const empty = 'n/a';
+  get emergencyContact(): any {
+    const list = (this.employee && this.employee.emergencyContacts) || [];
+    return list.find((c: any) => c.isPrimary) || list[0] || null;
+  }
+
+  genderLabel(value: number): string {
+    return this.findLabel(GENDERS, value);
+  }
+
+  civilStatusLabel(value: number): string {
+    return this.findLabel(CIVIL_STATUSES, value);
+  }
+
+  /* =========================================================
+     EDUCATION
+     ========================================================= */
+  get educationTable(): any[] {
+    const records = (this.employee && this.employee.educations) || [];
 
     return EDUCATION_ROWS.map(row => {
-      const ed = records.find(r => r.level === row.level);
-      const noCourse = row.hasCourse ? empty : '-';
+      const ed = records.find((r: any) => r.level === row.level);
+      const noCourse = row.hasCourse ? 'n/a' : '-';
 
       return {
         level: row.label,
-        school: ed?.schoolName || empty,
-        address: empty, // not in the API response yet (e.g. add ed?.schoolAddress later)
-        years: ed ? `${ed.yearStarted} to ${ed.yearGraduated ?? 'Present'}` : empty,
-        course: ed ? (ed.courseProgram || noCourse) : noCourse
+        school: (ed && ed.schoolName) || 'n/a',
+        address: 'n/a', // not in the API yet
+        years: ed ? ed.yearStarted + ' to ' + (ed.yearGraduated || 'Present') : 'n/a',
+        course: (ed && ed.courseProgram) || noCourse
       };
     });
   }
 
-  /* -------------------------------------------------------
-     15. TAB: MOVEMENT HISTORY
-     Built from `assignments`: each row compares an assignment with the one before it.
-     ------------------------------------------------------- */
-  private buildMovementRows(assignments: AssignmentDto[]): MovementRow[] {
-    const sorted = [...assignments].sort(
-      (a, b) => new Date(a.effectiveFrom).getTime() - new Date(b.effectiveFrom).getTime()
-    );
-    const dash = '-';
+  /* =========================================================
+     MOVEMENT HISTORY (each row compares an assignment with the one before it)
+     ========================================================= */
+  private makeMovementRows(assignments: any[]): any[] {
+    const sorted = [...assignments].sort((a, b) => this.time(a.effectiveFrom) - this.time(b.effectiveFrom));
 
-    return sorted.map((a, i) => {
-      const prev = i > 0 ? sorted[i - 1] : null;
+    return sorted.map((now, i) => {
+      const before = i > 0 ? sorted[i - 1] : null;
       return {
-        description: MOVEMENT_TYPE[a.movementType] ?? dash,
-        startDate: a.effectiveFrom,
-        positionFrom: prev?.positionName || dash,
-        positionTo: a.positionName || dash,
-        // Division uses branchName, matching the "Region/Division" field on the Overview tab
-        divisionFrom: prev?.branchName || dash,
-        divisionTo: a.branchName || dash,
-        departmentFrom: prev?.departmentName || dash,
-        departmentTo: a.departmentName || dash
+        description: this.findLabel(MOVEMENT_TYPES, now.movementType) || '-',
+        startDate: now.effectiveFrom,
+        positionFrom: (before && before.positionName) || '-',
+        positionTo: now.positionName || '-',
+        divisionFrom: (before && before.branchName) || '-',
+        divisionTo: now.branchName || '-',
+        departmentFrom: (before && before.departmentName) || '-',
+        departmentTo: now.departmentName || '-'
       };
     });
   }
 
-  /* -------------------------------------------------------
-     16. TAB: PERFORMANCE RECORDS
-     ------------------------------------------------------- */
-  openEvaluation(ev: PerformanceEvaluation): void {
+  /* =========================================================
+     TRAINING
+     ========================================================= */
+  private loadTrainings(): void {
+    // TODO: ask the backend for an employeeId filter. For now we filter here.
+    this.trainingService.getAllEmployeeTrainingParticipants(1, PAGE_SIZE).subscribe({
+      next: (res: any) => {
+        this.trainingRows = ((res && res.items) || [])
+          .filter((p: any) => p.employeeId === this.employee.id)
+          .map((p: any) => ({
+            title: p.courseTitle || '-',
+            date: p.startDate,
+            venue: p.venue || '-'
+          }))
+          .sort((a: any, b: any) => this.time(a.date) - this.time(b.date));
+      },
+      error: err => {
+        console.error('Failed to load trainings', err);
+        this.trainingRows = [];
+      }
+    });
+  }
+
+  /* =========================================================
+     PERFORMANCE
+     ========================================================= */
+  private loadPerformance(): void {
+    this.performanceService
+      .getAllEmployeePerformanceEvaluations(1, PAGE_SIZE, this.employee.id)
+      .subscribe({
+        next: (res: any) => {
+          const list = ((res && res.items) || [])
+            .filter((e: any) => typeof e.periodYear === 'number')
+            .sort((a: any, b: any) => a.periodYear - b.periodYear);
+
+          this.evaluations = list.map((e: any) => ({
+            year: e.periodYear,
+            pdfUrl: e.documentUrl || null
+          }));
+
+          const ratings = list
+            .filter((e: any) => typeof e.overallRating === 'number')
+            .map((e: any) => {
+              const job = this.jobInYear(e.periodYear);
+              return {
+                year: e.periodYear,
+                rating: e.overallRating,
+                position: (job && job.positionName) || '',
+                department: (job && job.departmentName) || ''
+              };
+            });
+          this.chart = this.makeChart(ratings);
+        },
+        error: err => {
+          console.error('Failed to load performance evaluations', err);
+          this.evaluations = [];
+          this.chart = this.makeChart([]);
+        }
+      });
+  }
+
+  openEvaluation(ev: any): void {
     if (ev.pdfUrl) {
       window.open(ev.pdfUrl, '_blank');
     }
   }
 
-  /** Builds the SVG line chart geometry (no chart library needed) */
-  private buildChart(history: PerformanceRating[]): RatingChart {
-    const left = 60;
-    const right = 740;
-    const top = 30;
-    const bottom = 200;
-    const empty: RatingChart = { left, right, bottom, ticks: [], points: [], polyline: '' };
-
-    if (!history.length) { return empty; }
-
-    const sorted = [...history].sort((a, b) => a.year - b.year);
-    const ratings = sorted.map(h => h.rating);
-    const yMin = Math.min(4, Math.floor(Math.min(...ratings)));
-    const yMax = Math.max(4.8, Math.ceil(Math.max(...ratings) * 5) / 5);
-    const yOf = (v: number) => bottom - ((v - yMin) / (yMax - yMin)) * (bottom - top);
-
-    const steps = Math.round((yMax - yMin) / 0.2);
-    const ticks: ChartTick[] = Array.from({ length: steps + 1 }, (_, i) => {
-      const v = yMin + i * 0.2;
-      return { y: yOf(v), label: Number.isInteger(v) ? String(v) : v.toFixed(1) };
-    });
-
-    const slot = (right - left) / sorted.length;
-    const points: ChartPoint[] = sorted.map((h, i) => ({
-      x: left + slot * (i + 0.5),
-      y: yOf(h.rating),
-      rating: h.rating.toFixed(1),
-      lines: [String(h.year), ...this.wrap(h.position, 18), ...this.wrap(h.department, 18)]
-    }));
-
-    return {
-      left,
-      right,
-      bottom,
-      ticks,
-      points,
-      polyline: points.map(p => `${p.x},${p.y}`).join(' ')
-    };
+  // The latest job that started on or before the end of that year
+  private jobInYear(year: number): any {
+    const endOfYear = new Date(year, 11, 31).getTime();
+    const jobs = ((this.employee.assignments || []) as any[])
+      .filter(a => this.time(a.effectiveFrom) <= endOfYear)
+      .sort((a, b) => this.time(b.effectiveFrom) - this.time(a.effectiveFrom));
+    return jobs[0] || null;
   }
 
-  /** Splits text into lines of roughly `max` characters, breaking on spaces */
-  private wrap(text: string, max: number): string[] {
+  // Works out where to draw the line chart (no chart library)
+  private makeChart(ratings: any[]): any {
+    const left = 60, right = 740, top = 30, bottom = 200;
+    const chart = { left, right, bottom, ticks: [] as any[], points: [] as any[], polyline: '' };
+    if (ratings.length === 0) { return chart; }
+
+    const values = ratings.map(r => r.rating);
+    const yMin = Math.min(4, Math.floor(Math.min(...values)));
+    const yMax = Math.max(4.8, Math.ceil(Math.max(...values) * 5) / 5);
+    const yOf = (v: number) => bottom - ((v - yMin) / (yMax - yMin)) * (bottom - top);
+
+    // Grid line every 0.2
+    const steps = Math.round((yMax - yMin) / 0.2);
+    for (let i = 0; i <= steps; i++) {
+      const v = yMin + i * 0.2;
+      chart.ticks.push({ y: yOf(v), label: Number.isInteger(v) ? String(v) : v.toFixed(1) });
+    }
+
+    // One dot per rating, spread evenly
+    const slot = (right - left) / ratings.length;
+    ratings.forEach((r, i) => {
+      chart.points.push({
+        x: left + slot * (i + 0.5),
+        y: yOf(r.rating),
+        rating: r.rating.toFixed(1),
+        lines: [String(r.year), ...this.splitText(r.position, 18), ...this.splitText(r.department, 18)]
+      });
+    });
+    chart.polyline = chart.points.map(p => p.x + ',' + p.y).join(' ');
+
+    return chart;
+  }
+
+  // Cuts long text into short lines
+  private splitText(text: string, max: number): string[] {
     const lines: string[] = [];
     let line = '';
     for (const word of text.split(' ')) {
@@ -626,375 +460,137 @@ export class EmployeeRecordsComponent implements OnInit {
         lines.push(line);
         line = word;
       } else {
-        line = line ? `${line} ${word}` : word;
+        line = line ? line + ' ' + word : word;
       }
     }
     if (line) { lines.push(line); }
     return lines;
   }
 
-  /* -------------------------------------------------------
-     16b. DEVELOPMENT RECORDS (training / performance / disciplinary)
-     Each request fails on its own: a failed call only empties its own tab.
-     ------------------------------------------------------- */
-  private loadDevelopmentRecords(emp: EmployeeDetailDto): void {
-    this.loadTrainings(emp);
-    this.loadPerformance(emp);
-    this.loadDisciplinary(emp);
-  }
+  /* =========================================================
+     DISCIPLINARY (cases = date/policy/description, actions = sanction)
+     ========================================================= */
+  private loadDisciplinary(): void {
+    const id = this.employee.id;
 
-  private loadTrainings(emp: EmployeeDetailDto): void {
-    // This endpoint has no employeeId filter, so we filter client-side.
-    // TODO: ask the backend to add an employeeId parameter.
-    this.trainingParticipantsService
-      .getAllEmployeeTrainingParticipants(1, PAGE_SIZE)
-      .pipe(catchError(err => this.logAndEmpty('trainings', err)))
-      .subscribe((res: PagedResponse<TrainingParticipantDto> | null) => {
-        this.trainingRows = (res?.items ?? [])
-          .filter(p => p.employeeId === emp.id)
-          .map(p => ({
-            title: p.courseTitle || '-',
-            date: p.startDate,
-            venue: p.venue || '-'
-          }))
-          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-      });
-  }
-
-  private loadPerformance(emp: EmployeeDetailDto): void {
-    this.performanceEvaluationsService
-      .getAllEmployeePerformanceEvaluations(1, PAGE_SIZE, emp.id)
-      .pipe(catchError(err => this.logAndEmpty('performance evaluations', err)))
-      .subscribe((res: PagedResponse<PerformanceEvaluationDto> | null) => {
-        const list = (res?.items ?? [])
-          .filter(e => typeof e.periodYear === 'number')
-          .sort((a, b) => a.periodYear - b.periodYear);
-
-        // PDF cards
-        this.evaluations = list.map(e => ({
-          year: e.periodYear,
-          pdfUrl: e.documentUrl ?? null
-        }));
-
-        // Rating chart. Position/department under each year come from the
-        // assignment the employee held at the end of that year.
-        const ratings: PerformanceRating[] = list
-          .filter(e => typeof e.overallRating === 'number')
-          .map(e => {
-            const a = this.assignmentForYear(emp.assignments, e.periodYear);
-            return {
-              year: e.periodYear,
-              rating: e.overallRating as number,
-              position: a?.positionName ?? '',
-              department: a?.departmentName ?? ''
-            };
-          });
-        this.chart = this.buildChart(ratings);
-      });
-  }
-
-  private loadDisciplinary(emp: EmployeeDetailDto): void {
-    // Cases hold date / policy / description; actions hold the sanction.
+    // If one request fails, we use an empty result for it
     forkJoin({
-      cases: this.disciplinaryCasesService
-        .getAllEmployeeDisciplinaryCases(1, PAGE_SIZE, emp.id)
-        .pipe(catchError(err => this.logAndEmpty('disciplinary cases', err))),
-      actions: this.disciplinaryActionsService
-        .getAllDisciplinaryActions(1, PAGE_SIZE, undefined, emp.id)
-        .pipe(catchError(err => this.logAndEmpty('disciplinary actions', err)))
-    }).subscribe(({ cases, actions }) => {
-      const sanctions = new Map<string, string[]>();
-      for (const a of ((actions as PagedResponse<DisciplinaryActionDto> | null)?.items ?? [])) {
-        const list = sanctions.get(a.disciplinaryCaseId) ?? [];
-        if (a.sanction) { list.push(a.sanction); }
-        sanctions.set(a.disciplinaryCaseId, list);
-      }
+      cases: this.casesService.getAllEmployeeDisciplinaryCases(1, PAGE_SIZE, id).pipe(catchError(() => of(null))),
+      actions: this.actionsService.getAllDisciplinaryActions(1, PAGE_SIZE, undefined, id).pipe(catchError(() => of(null)))
+    }).subscribe((res: any) => {
+      const cases = (res.cases && res.cases.items) || [];
+      const actions = (res.actions && res.actions.items) || [];
 
-      this.disciplinaryRows = ((cases as PagedResponse<DisciplinaryCaseDto> | null)?.items ?? [])
-        .map(c => ({
+      this.disciplinaryRows = cases
+        .map((c: any) => ({
           date: c.incidentDate,
           policy: c.policyViolated || '-',
           description: c.description || '-',
-          sanction: sanctions.get(c.id)?.join(', ') || '-'
+          sanction: actions
+            .filter((a: any) => a.disciplinaryCaseId === c.id && a.sanction)
+            .map((a: any) => a.sanction)
+            .join(', ') || '-'
         }))
-        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+        .sort((a: any, b: any) => this.time(a.date) - this.time(b.date));
     });
   }
 
-  /** The assignment in effect at the end of `year` (latest one that started by then) */
-  private assignmentForYear(list: AssignmentDto[] | null | undefined, year: number): AssignmentDto | null {
-    const yearEnd = new Date(year, 11, 31).getTime();
-    return (list ?? [])
-      .filter(a => new Date(a.effectiveFrom).getTime() <= yearEnd)
-      .sort((a, b) => new Date(b.effectiveFrom).getTime() - new Date(a.effectiveFrom).getTime())[0] ?? null;
-  }
-
-  private logAndEmpty(what: string, err: unknown) {
-    console.error(`Failed to load ${what}`, err);
-    return of(null);
-  }
-
-  /* -------------------------------------------------------
-     16c. EDIT MODAL
-     Click the edit icon -> modal opens prefilled -> Save calls updateEmployee.
-     ------------------------------------------------------- */
-  get editTitle(): string {
-    return this.editSection ? EDIT_TITLES[this.editSection] : '';
-  }
-
-  openEdit(section: EditSection): void {
-    const e = this.employee;
-    if (!e) { return; }
-
-    const date = (v: string | null | undefined) => (v ? v.slice(0, 10) : ''); // <input type="date"> needs yyyy-MM-dd
-    const addr = (type: number): AddressForm => {
-      const a = e.addresses?.find(x => x.addressType === type);
-      return {
-        street: a?.street ?? '',
-        barangay: a?.barangay ?? '',
-        city: a?.city ?? '',
-        province: a?.province ?? '',
-        zipCode: a?.zipCode ?? ''
-      };
-    };
-    const g = e.governmentIds;
-
-    this.editForm = {
-      gender: e.gender ?? null,
-      dateOfBirth: date(e.dateOfBirth),
-      civilStatus: e.civilStatus ?? null,
-      birthplace: e.birthplace ?? '',
-      mothersMaidenName: e.mothersMaidenName ?? '',
-      nationality: e.nationality ?? '',
-      contactNumberOne: e.contactNumberOne ?? '',
-      contactNumberTwo: e.contactNumberTwo ?? '',
-      email: e.email ?? '',
-      presentAddress: addr(ADDRESS_PRESENT),
-      permanentAddress: addr(ADDRESS_PERMANENT),
-      sssNumber: g?.sssNumber ?? '',
-      pagIbigNumber: g?.pagIbigNumber ?? '',
-      philHealthNumber: g?.philHealthNumber ?? '',
-      tinNumber: g?.tinNumber ?? '',
-      healthCardNumber: g?.healthCardNumber ?? '',
-      dateHired: date(e.dateHired),
-      startDateAgencyEmployment: date(e.startDateAgencyEmployment),
-      startDateProbationaryEmployment: date(e.startDateProbationaryEmployment),
-      startDateRegularEmployment: date(e.startDateRegularEmployment)
-    };
-    this.saveError = '';
-    this.editSection = section;
-  }
-
-  closeEdit(): void {
-    if (this.saving) { return; }
-    this.editSection = null;
-  }
-
-  saveEdit(): void {
-    const e = this.employee;
-    const section = this.editSection;
-    if (!e || !section || this.saving) { return; }
-
-    const updated = this.applyEdit(e, section, this.editForm);
-
-    this.saving = true;
-    this.saveError = '';
-
-    // TODO: if your UpdateEmployeeCommand differs from the employee response, adapt it in applyEdit()
-    this.employeesService
-      .updateEmployee(updated as any, e.id)
-      .pipe(finalize(() => (this.saving = false)))
-      .subscribe({
-        next: () => {
-          this.employee = updated;   // show the saved values straight away
-          this.editSection = null;
-        },
-        error: err => {
-          console.error('Failed to update employee', err);
-          this.saveError = 'Unable to save changes. Please try again.';
-        }
-      });
-  }
-
-  /** Returns a copy of the employee with only the open section's fields replaced */
-  private applyEdit(e: EmployeeDetailDto, section: EditSection, f: EditForm): EmployeeDetailDto {
-    const orNull = (v: string) => (v && v.trim() ? v.trim() : null);
-
-    switch (section) {
-      case 'personal':
-        return {
-          ...e,
-          gender: f.gender as number,
-          dateOfBirth: f.dateOfBirth,
-          civilStatus: f.civilStatus as number,
-          birthplace: f.birthplace.trim(),
-          mothersMaidenName: f.mothersMaidenName.trim(),
-          nationality: f.nationality.trim()
-        };
-
-      case 'contact':
-        return {
-          ...e,
-          contactNumberOne: f.contactNumberOne.trim(),
-          contactNumberTwo: orNull(f.contactNumberTwo),
-          email: f.email.trim(),
-          addresses: this.mergeAddresses(e.addresses, f)
-        };
-
-      case 'government':
-        return {
-          ...e,
-          governmentIds: {
-            ...e.governmentIds,
-            sssNumber: orNull(f.sssNumber),
-            pagIbigNumber: orNull(f.pagIbigNumber),
-            philHealthNumber: orNull(f.philHealthNumber),
-            tinNumber: orNull(f.tinNumber),
-            healthCardNumber: orNull(f.healthCardNumber)
-          }
-        };
-
-      case 'job':
-        return {
-          ...e,
-          dateHired: f.dateHired,
-          startDateAgencyEmployment: f.startDateAgencyEmployment || null,
-          startDateProbationaryEmployment: f.startDateProbationaryEmployment || null,
-          startDateRegularEmployment: f.startDateRegularEmployment || null
-        };
-    }
-  }
-
-  /** Updates the present/permanent entries, or adds one if it didn't exist and was filled in */
-  private mergeAddresses(list: AddressDto[] | null | undefined, f: EditForm): AddressDto[] {
-    const items = [...(list ?? [])];
-
-    const upsert = (type: number, a: AddressForm) => {
-      const entry: AddressDto = {
-        addressType: type,
-        street: a.street.trim(),
-        barangay: a.barangay.trim(),
-        city: a.city.trim(),
-        province: a.province.trim(),
-        zipCode: a.zipCode.trim()
-      };
-      const i = items.findIndex(x => x.addressType === type);
-      if (i >= 0) {
-        items[i] = { ...items[i], ...entry };
-      } else if ([entry.street, entry.barangay, entry.city, entry.province, entry.zipCode].some(v => v)) {
-        items.push(entry);
-      }
-    };
-
-    upsert(ADDRESS_PRESENT, f.presentAddress);
-    upsert(ADDRESS_PERMANENT, f.permanentAddress);
-    return items;
-  }
-
-  private emptyForm(): EditForm {
-    const addr = (): AddressForm => ({ street: '', barangay: '', city: '', province: '', zipCode: '' });
-    return {
-      gender: null, dateOfBirth: '', civilStatus: null, birthplace: '', mothersMaidenName: '', nationality: '',
-      contactNumberOne: '', contactNumberTwo: '', email: '',
-      presentAddress: addr(), permanentAddress: addr(),
-      sssNumber: '', pagIbigNumber: '', philHealthNumber: '', tinNumber: '', healthCardNumber: '',
-      dateHired: '', startDateAgencyEmployment: '', startDateProbationaryEmployment: '', startDateRegularEmployment: ''
-    };
-  }
-
-  /* -------------------------------------------------------
-     17. TABLE TOOLBAR: EXPAND / DOWNLOAD / PRINT
-     ------------------------------------------------------- */
-  toggleMenu(key: TableKey, event: Event): void {
+  /* =========================================================
+     TABLE MENU: EXPAND / DOWNLOAD / PRINT
+     ========================================================= */
+  toggleMenu(key: string, event: Event): void {
     event.stopPropagation();
     this.openMenu = this.openMenu === key ? null : key;
   }
 
-  expand(key: TableKey): void {
+  expand(key: string): void {
     this.expandedKey = this.expandedKey === key ? null : key;
     this.openMenu = null;
   }
 
-  /** Downloads the table as a CSV file (opens in Excel) */
-  download(key: TableKey): void {
-    const { headers, rows } = this.getExport(key);
-    const csv = [headers, ...rows]
-      .map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','))
+  // Saves the table as a CSV file
+  download(key: string): void {
+    const data = this.getExportData(key);
+
+    const csv = [data.headers, ...data.rows]
+      .map(row => row.map(cell => '"' + String(cell || '').replace(/"/g, '""') + '"').join(','))
       .join('\r\n');
 
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${this.employeeNumber || 'employee'}-${key}.csv`;
-    a.click();
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = (this.employeeNumber || 'employee') + '-' + key + '.csv';
+    link.click();
+
     URL.revokeObjectURL(url);
     this.openMenu = null;
   }
 
-  /** Prints only the table, in a separate window */
-  print(key: TableKey): void {
+  // Prints only the table, in a new window
+  print(key: string): void {
     this.openMenu = null;
+
     const table = document.getElementById('tbl-' + key);
     if (!table) { return; }
 
     const w = window.open('', '_blank', 'width=1000,height=700');
     if (!w) { return; }
 
-    w.document.write(`<!DOCTYPE html><html><head><title>${TABLE_TITLES[key]}</title>
-      <style>
-        body { font-family: Arial, sans-serif; padding: 16px; }
-        h2 { text-align: center; }
-        table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: center; }
-        th, td { border: 1px solid #999; padding: 6px; }
-        th { background: #eee; text-transform: uppercase; }
-      </style></head>
-      <body><h2>${TABLE_TITLES[key]}</h2>${table.outerHTML}</body></html>`);
+    const title = TABLE_TITLES[key];
+    w.document.write(
+      '<!DOCTYPE html><html><head><title>' + title + '</title>' +
+      '<style>' +
+      'body { font-family: Arial, sans-serif; padding: 16px; }' +
+      'h2 { text-align: center; }' +
+      'table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: center; }' +
+      'th, td { border: 1px solid #999; padding: 6px; }' +
+      'th { background: #eee; text-transform: uppercase; }' +
+      '</style></head>' +
+      '<body><h2>' + title + '</h2>' + table.outerHTML + '</body></html>'
+    );
     w.document.close();
     w.focus();
     w.print();
     w.close();
   }
 
-  private getExport(key: TableKey): { headers: string[]; rows: string[][] } {
-    switch (key) {
-      case 'movement':
-        return {
-          headers: [
-            'Description', 'Start Date',
-            'Position From', 'Position To',
-            'Division From', 'Division To',
-            'Department From', 'Department To'
-          ],
-          rows: this.movementRows.map(r => [
-            r.description, this.fmt(r.startDate, 'dd-MMM-yyyy'),
-            r.positionFrom, r.positionTo,
-            r.divisionFrom, r.divisionTo,
-            r.departmentFrom, r.departmentTo
-          ])
-        };
-      case 'training':
-        return {
-          headers: ['Title of Training', 'Date', 'Venue'],
-          rows: this.trainingRows.map(r => [r.title, this.fmt(r.date, 'MMMM dd, yyyy'), r.venue])
-        };
-      case 'disciplinary':
-        return {
-          headers: ['Date', 'Policy Violated', 'Brief Description', 'Sanction'],
-          rows: this.disciplinaryRows.map(r => [
-            this.fmt(r.date, 'd-MMM-yyyy'), r.policy, r.description, r.sanction
-          ])
-        };
+  private getExportData(key: string): { headers: string[]; rows: string[][] } {
+    if (key === 'movement') {
+      return {
+        headers: ['Description', 'Start Date', 'Position From', 'Position To',
+                  'Division From', 'Division To', 'Department From', 'Department To'],
+        rows: this.movementRows.map(r => [
+          r.description, this.formatDateText(r.startDate, 'dd-MMM-yyyy'),
+          r.positionFrom, r.positionTo, r.divisionFrom, r.divisionTo,
+          r.departmentFrom, r.departmentTo
+        ])
+      };
     }
+
+    if (key === 'training') {
+      return {
+        headers: ['Title of Training', 'Date', 'Venue'],
+        rows: this.trainingRows.map(r => [r.title, this.formatDateText(r.date, 'MMMM dd, yyyy'), r.venue])
+      };
+    }
+
+    return {
+      headers: ['Date', 'Policy Violated', 'Brief Description', 'Sanction'],
+      rows: this.disciplinaryRows.map(r => [
+        this.formatDateText(r.date, 'd-MMM-yyyy'), r.policy, r.description, r.sanction
+      ])
+    };
   }
 
-  /** Close the dropdown when clicking anywhere else */
+  // Click anywhere closes the menu
   @HostListener('document:click')
   closeMenu(): void {
     this.openMenu = null;
   }
 
-  /** Esc leaves the expanded view */
+  // Esc closes the menu, the expanded table and the edit modal
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.openMenu = null;
@@ -1002,25 +598,378 @@ export class EmployeeRecordsComponent implements OnInit {
     this.closeEdit();
   }
 
-  /* -------------------------------------------------------
-     18. LABEL HELPERS (used by templates)
-     ------------------------------------------------------- */
-  genderLabel(v: number): string { return GENDER[v] ?? ''; }
-  civilStatusLabel(v: number): string { return CIVIL_STATUS[v] ?? ''; }
+  /* =========================================================
+     EDIT MODAL
+     ========================================================= */
+  private openEdit(key: string, title: string, fields: EditField[], values: any): void {
+    this.form = { ...values };
+    this.saveError = '';
+    this.saving = false;
+    this.editModal = { key, title, fields };
+  }
 
-  /* -------------------------------------------------------
-     19. PRIVATE HELPERS
-     ------------------------------------------------------- */
-  private fmt(iso: string, format: string): string {
+  closeEdit(): void {
+    if (this.saving) { return; }
+    this.editModal = null;
+  }
+
+  saveEdit(): void {
+    if (!this.editModal || !this.employee) { return; }
+
+    if (this.editModal.key === 'jobSummary') {
+      const a = this.currentAssignment;
+      const statusChanged = !!a && this.form.employmentStatus !== a.employmentStatus;
+      const needsMovement = !!a && (statusChanged || !a.movementType);
+  
+      if (needsMovement && !this.form.movementType) {
+        this.saveError = 'Please select a Movement Type when changing the employment status.';
+        return;
+      }
+    }
+
+    const request = this.buildRequest(this.editModal.key);
+    if (!request) { this.editModal = null; return; }
+
+    this.saving = true;
+    this.saveError = '';
+
+    request.subscribe({
+      next: () => {
+        this.saving = false;
+        this.editModal = null;
+        this.loadEmployee();            // reload so every card shows the new data
+      },
+      error: err => {
+        this.saving = false;
+        console.error('Save failed', err);
+        this.saveError = (err && err.error && (err.error.message || err.error.title)) || 'Unable to save. Please try again.';
+      }
+    });
+  }
+
+  /* ---------- 1. JOB SUMMARY ---------- */
+  openEditJobSummary(): void {
+    const e = this.employee, a = this.currentAssignment || {};
+    this.openEdit('jobSummary', 'Edit Job Summary', [
+      { key: 'employmentStatus', label: 'Employment Status', type: 'select', options: toOptions(EMPLOYMENT_STATUSES) },
+      { key: 'movementType', label: 'Movement Type (required when changing status)', type: 'select', options: toOptions(MOVEMENT_TYPES) },
+      { key: 'dateHired', label: 'Date Hired', type: 'date' },
+      { key: 'startDateAgencyEmployment', label: 'Start Date of Agency Employment', type: 'date' },
+      { key: 'startDateProbationaryEmployment', label: 'Start Date of Probationary Employment', type: 'date' },
+      { key: 'startDateRegularEmployment', label: 'Start Date of Regular Employment', type: 'date' },
+      // Position / Department / Branch / Strategic Group need dropdowns of IDs
+      // (positionId, departmentId...). Add them once you have those lookup services.
+    ], {
+      employmentStatus: a.employmentStatus ?? null,
+      movementType: a.movementType || null,
+      dateHired: this.dateInput(e.dateHired),
+      startDateAgencyEmployment: this.dateInput(e.startDateAgencyEmployment),
+      startDateProbationaryEmployment: this.dateInput(e.startDateProbationaryEmployment),
+      startDateRegularEmployment: this.dateInput(e.startDateRegularEmployment)
+    });
+  }
+
+  /* ---------- 2. COMPENSATION ---------- */
+  openEditCompensation(): void {
+    const c = this.compensation || {};
+    this.openEdit('compensation', 'Edit Rank and Compensation', [
+      { key: 'basicSalary', label: 'Basic Salary', type: 'number' },
+      { key: 'promotionalAllowance', label: 'Promotional Allowance', type: 'number' },
+      { key: 'incentiveAllowance', label: 'Incentive Allowance', type: 'number' },
+      { key: 'hazardPay', label: 'Hazard Pay', type: 'number' },
+      { key: 'regionGoverningWageRate', label: 'Region Governing Wage Rate', type: 'text' }
+    ], {
+      basicSalary: c.basicSalary ?? null,
+      promotionalAllowance: c.promotionalAllowance ?? null,
+      incentiveAllowance: c.incentiveAllowance ?? null,
+      hazardPay: c.hazardPay ?? null,
+      regionGoverningWageRate: c.regionGoverningWageRate ?? ''
+    });
+  }
+
+  /* ---------- 3. PERSONAL DETAILS (religion is not in the update API) ---------- */
+  openEditPersonalDetails(): void {
+    const e = this.employee;
+    this.openEdit('personal', 'Edit Personal Details', [
+      { key: 'gender', label: 'Sex', type: 'select', options: toOptions(GENDERS) },
+      { key: 'dateOfBirth', label: 'Birthday', type: 'date' },
+      { key: 'civilStatus', label: 'Civil Status', type: 'select', options: toOptions(CIVIL_STATUSES) },
+      { key: 'birthplace', label: 'Birthplace', type: 'text', full: true },
+      { key: 'mothersMaidenName', label: "Mother's Maiden Name", type: 'text', full: true },
+      { key: 'nationality', label: 'Nationality', type: 'text' }
+    ], {
+      gender: e.gender ?? null,
+      dateOfBirth: this.dateInput(e.dateOfBirth),
+      civilStatus: e.civilStatus ?? null,
+      birthplace: e.birthplace ?? '',
+      mothersMaidenName: e.mothersMaidenName ?? '',
+      nationality: e.nationality ?? ''
+    });
+  }
+
+  /* ---------- 4. ADDRESS + CONTACT ---------- */
+  openEditAddressContact(): void {
+    const e = this.employee;
+    const pres = this.addressOf(ADDRESS_PRESENT) || {};
+    const perm = this.addressOf(ADDRESS_PERMANENT) || {};
+
+    this.openEdit('contact', 'Edit Address and Contact Details', [
+      ...addressFields('present', 'Present'),
+      ...addressFields('permanent', 'Permanent'),
+      { key: 'contactNumberOne', label: 'Contact No. 1', type: 'text' },
+      { key: 'contactNumberTwo', label: 'Contact No. 2', type: 'text' },
+      { key: 'email', label: 'E-mail Address', type: 'email', full: true }
+    ], {
+      presentStreet: pres.street ?? '',   presentBarangay: pres.barangay ?? '',
+      presentCity: pres.city ?? '',       presentProvince: pres.province ?? '',
+      presentZipCode: pres.zipCode ?? '',
+      permanentStreet: perm.street ?? '', permanentBarangay: perm.barangay ?? '',
+      permanentCity: perm.city ?? '',     permanentProvince: perm.province ?? '',
+      permanentZipCode: perm.zipCode ?? '',
+      contactNumberOne: e.contactNumberOne ?? '',
+      contactNumberTwo: e.contactNumberTwo ?? '',
+      email: e.email ?? ''
+    });
+  }
+
+  /* ---------- 5. EMERGENCY CONTACT ---------- */
+  openEditEmergencyContact(): void {
+    const c = this.emergencyContact || {};
+    this.openEdit('emergency', 'Edit Emergency Contact Details', [
+      { key: 'name', label: 'Emergency Contact Person', type: 'text', full: true },
+      { key: 'relationship', label: 'Relationship', type: 'text' },
+      { key: 'contactNumber', label: 'Phone Number', type: 'text' },
+      { key: 'address', label: 'Address', type: 'text', full: true }
+    ], {
+      name: c.name ?? '', relationship: c.relationship ?? '',
+      contactNumber: c.contactNumber ?? '', address: c.address ?? ''
+    });
+  }
+
+  /* ---------- 6. GOVERNMENT IDs ---------- */
+  openEditGovernmentId(): void {
+    const g = (this.employee && this.employee.governmentIds) || {};
+    this.openEdit('government', 'Edit Government Membership Information', [
+      { key: 'sssNumber', label: 'Social Security', type: 'text' },
+      { key: 'pagIbigNumber', label: 'Pag-Ibig Fund', type: 'text' },
+      { key: 'philHealthNumber', label: 'Philhealth', type: 'text' },
+      { key: 'tinNumber', label: 'Tin (BIR) Number', type: 'text' },
+      { key: 'healthCardNumber', label: 'Health Card Number', type: 'text' }
+    ], {
+      sssNumber: g.sssNumber ?? '', pagIbigNumber: g.pagIbigNumber ?? '',
+      philHealthNumber: g.philHealthNumber ?? '', tinNumber: g.tinNumber ?? '',
+      healthCardNumber: g.healthCardNumber ?? ''
+    });
+  }
+
+  // Not built yet - education is left untouched on purpose
+  openEditEducation(): void { }
+  openEditMovement(): void { }
+  openEditTraining(): void { }
+  openEditDisciplinary(): void { }
+
+  /* =========================================================
+     SAVE: decides which update endpoint(s) to call
+     ========================================================= */
+  private buildRequest(key: string): Observable<any> | null {
+    const f = this.form;
+
+    switch (key) {
+      case 'jobSummary': {
+        const calls: Observable<any>[] = [
+          this.updateEmployee(this.employeeBody({
+            dateHired: this.nul(f.dateHired),
+            startDateAgencyEmployment: this.nul(f.startDateAgencyEmployment),
+            startDateProbationaryEmployment: this.nul(f.startDateProbationaryEmployment),
+            startDateRegularEmployment: this.nul(f.startDateRegularEmployment)
+          }))
+        ];
+        const a = this.currentAssignment;
+        if (a) {
+          calls.push(this.assignmentsService.updateEmployeeAssignments({ ...a, employmentStatus: f.employmentStatus,     movementType: f.movementType || a.movementType || MOVEMENT_TYPES, } as any));
+        }
+        return forkJoin(calls);
+      }
+
+      case 'compensation': {
+        const c = this.compensation;
+        const values = {
+          basicSalary: f.basicSalary,
+          currentDailyRate: f.currentDailyRate,
+          promotionalAllowance: f.promotionalAllowance,
+          incentiveAllowance: f.incentiveAllowance,
+          hazardPay: f.hazardPay,
+          regionGoverningWageRate: this.nul(f.regionGoverningWageRate),
+          incomeClassification: this.nul(f.incomeClassification),
+        };
+      
+        if (c) {
+          return this.compensationsService.updateEmployeeCompensation({ ...c, ...values } as any);
+        }
+      
+        const assignment =
+          this.employee.assignments?.find((a: any) => a.isCurrent) ??
+          this.employee.assignments?.[0];
+      
+        if (!assignment) {
+          throw new Error("This employee has no assignment yet. Add an assignment first.");
+        }
+      
+        return this.compensationsService.createEmployeeCompensation({
+          employeeId: this.employee.id,
+          assignmentId: assignment.id,
+          ...values,
+        } as any);
+      }
+
+      case 'personal':
+        return this.updateEmployee(this.employeeBody({
+          gender: f.gender, civilStatus: f.civilStatus,
+          dateOfBirth: this.nul(f.dateOfBirth),
+          birthplace: this.nul(f.birthplace),
+          mothersMaidenName: this.nul(f.mothersMaidenName),
+          nationality: this.nul(f.nationality)
+        }));
+
+      case 'contact':
+        return forkJoin([
+          this.updateEmployee(this.employeeBody({
+            contactNumberOne: this.nul(f.contactNumberOne),
+            contactNumberTwo: this.nul(f.contactNumberTwo),
+            email: this.nul(f.email)
+          })),
+          this.saveAddress(ADDRESS_PRESENT, 'present'),
+          this.saveAddress(ADDRESS_PERMANENT, 'permanent')
+        ]);
+
+      case 'emergency': {
+        const c = this.emergencyContact;
+        const values = {
+          name: this.nul(f.name), relationship: this.nul(f.relationship),
+          contactNumber: this.nul(f.contactNumber), address: this.nul(f.address)
+        };
+        return c
+          ? this.emergencyService.updateEmployeeEmergencyContacts({ ...c, ...values } as any)
+          : this.emergencyService.createEmployeeEmergencyContacts({ employeeId: this.employee.id, isPrimary: true, ...values } as any);
+      }
+
+      case 'government': {
+        const g = this.employee.governmentIds;
+        const values = {
+          sssNumber: this.nul(f.sssNumber), pagIbigNumber: this.nul(f.pagIbigNumber),
+          philHealthNumber: this.nul(f.philHealthNumber), tinNumber: this.nul(f.tinNumber),
+          healthCardNumber: this.nul(f.healthCardNumber)
+        };
+        return g
+          ? this.governmentIdsService.updateEmployeeGovernmentIds({ id: g.id, employeeId: this.employee.id, ...values } as any)
+          : this.governmentIdsService.createEmployeeGovernmentIds({ employeeId: this.employee.id, ...values } as any);
+      }
+    }
+    return null;
+  }
+
+  // Update if the address already exists, create if not, skip if all empty
+  private saveAddress(type: number, prefix: string): Observable<any> {
+    const f = this.form;
+    const values = {
+      street: this.nul(f[prefix + 'Street']), barangay: this.nul(f[prefix + 'Barangay']),
+      city: this.nul(f[prefix + 'City']), province: this.nul(f[prefix + 'Province']),
+      zipCode: this.nul(f[prefix + 'ZipCode'])
+    };
+    const existing = this.addressOf(type);
+
+    if (existing) {
+      return this.addressesService.updateEmployeeAddresses({ ...existing, ...values } as any);
+    }
+    if (Object.values(values).every(v => v === null)) {
+      return of(null);
+    }
+    return this.addressesService.createEmployeeAddresses({ employeeId: this.employee.id, addressType: type, ...values } as any);
+  }
+
+  /* =========================================================
+     SMALL HELPERS
+     ========================================================= */
+
+  // The ONLY place that calls the employee update endpoint
+  private updateEmployee(body: any): Observable<any> {
+    return this.employeesService.updateEmployee(body);
+  }
+
+  // PUT /api/Employees takes only these fields, so we send only these
+  private employeeBody(changes: any): any {
+    const e = this.employee;
+    return {
+      id: e.id,
+      employeeNumber: e.employeeNumber,
+      firstName: e.firstName,
+      middleName: e.middleName,
+      lastName: e.lastName,
+      suffix: e.suffix,
+      dateOfBirth: this.nul(this.dateInput(e.dateOfBirth)),
+      birthplace: e.birthplace,
+      gender: e.gender,
+      civilStatus: e.civilStatus,
+      nationality: e.nationality,
+      bloodType: e.bloodType,
+      memberCode: e.memberCode,
+      contactNumberOne: e.contactNumberOne,
+      contactNumberTwo: e.contactNumberTwo,
+      email: e.email,
+      mothersMaidenName: e.mothersMaidenName,
+      fathersName: e.fathersName,
+      photoUrl: e.photoUrl,
+      dateHired: this.nul(this.dateInput(e.dateHired)),
+      startDateAgencyEmployment: this.nul(this.dateInput(e.startDateAgencyEmployment)),
+      startDateProbationaryEmployment: this.nul(this.dateInput(e.startDateProbationaryEmployment)),
+      startDateRegularEmployment: this.nul(this.dateInput(e.startDateRegularEmployment)),
+      isActive: e.isActive,
+      ...changes
+    };
+  }
+
+  private addressOf(type: number): any {
+    const list = (this.employee && this.employee.addresses) || [];
+    return list.find((x: any) => x.addressType === type) || null;
+  }
+
+  // "2024-05-01T00:00:00" -> "2024-05-01" for <input type="date">
+  private dateInput(value?: string | null): string {
+    return value ? value.substring(0, 10) : '';
+  }
+
+  // '' -> null so the API does not get empty strings
+  private nul(value: any): any {
+    return value === '' || value === undefined ? null : value;
+  }
+
+  private findLabel(list: { value: number; label: string }[], value: number): string {
+    const found = list.find(item => item.value === value);
+    return found ? found.label : '';
+  }
+
+  // Date text -> number, so dates can be compared and sorted
+  private time(date: string): number {
+    return new Date(date).getTime();
+  }
+
+  private joinAddress(a: any, withZip = false): string {
+    const parts = [a.street, a.barangay, a.city, a.province];
+    if (withZip) { parts.push(a.zipCode); }
+    return parts.filter(p => p).join(', ');
+  }
+
+  private addressText(type: number): string {
+    const list = (this.employee && this.employee.addresses) || [];
+    const a = list.find((x: any) => x.addressType === type);
+    return a ? this.joinAddress(a) : '';
+  }
+
+  private formatDateText(iso: string, format: string): string {
     return iso ? formatDate(iso, format, 'en-US') : '';
   }
 
-  private formatAddress(a?: AddressDto | null): string {
-    return a
-      ? [a.street, a.barangay, a.city, a.province].filter(Boolean).join(', ')
-      : '';
-  }
-
+  // Years between two dates, like "3.25"
   private tenureYears(start?: string | null, end?: string | null): string {
     if (!start) { return '0.00'; }
     const from = new Date(start).getTime();

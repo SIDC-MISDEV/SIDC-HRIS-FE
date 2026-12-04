@@ -11,11 +11,6 @@
  */
 import { EnumCivilStatus } from './enumCivilStatus';
 import { EnumGender } from './enumGender';
-import { UpdateAddressItem } from './updateAddressItem';
-import { UpdateAssignmentItem } from './updateAssignmentItem';
-import { UpdateDependentItem } from './updateDependentItem';
-import { UpdateEducationItem } from './updateEducationItem';
-import { UpdateGovernmentIdsItem } from './updateGovernmentIdsItem';
 
 export interface UpdateEmployeeCommand { 
     id?: string;
@@ -42,9 +37,4 @@ export interface UpdateEmployeeCommand {
     startDateProbationaryEmployment?: string;
     startDateRegularEmployment?: string;
     isActive?: boolean;
-    governmentIds?: UpdateGovernmentIdsItem;
-    assignments?: Array<UpdateAssignmentItem>;
-    educations?: Array<UpdateEducationItem>;
-    dependents?: Array<UpdateDependentItem>;
-    addresses?: Array<UpdateAddressItem>;
 }

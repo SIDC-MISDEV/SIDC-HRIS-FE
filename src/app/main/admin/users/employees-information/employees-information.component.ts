@@ -62,11 +62,13 @@ interface Employee {
 
 // TODO: confirm these values against your backend enum
 const EMPLOYMENT_STATUS: Record<number, string> = {
-  0: 'Regular',
-  1: 'Probationary',
-  2: 'Agency'
+  1: 'Agency',
+  2: 'Probationary',
+  3: 'Contractual',
+  4: 'Regular1',
+  5: 'Regular2',
+  6: 'Regular3',
 };
-
 @Component({
   selector: 'app-employees-information',
   templateUrl: './employees-information.component.html',

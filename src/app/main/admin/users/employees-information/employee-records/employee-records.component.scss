@@ -647,179 +647,264 @@ $z-modal: 3000;
   .xlabel { font-size: 10.5px; fill: $muted; }
 }
 
-/* =========================================================
-   10. EDIT MODAL
-   Class names are prefixed with `emp-` on purpose: plain names such as
-   .modal, .modal-backdrop and .btn collide with the global theme CSS.
-   ========================================================= */
-.emp-modal-backdrop {
+// /* =========================================================
+//    10. EDIT MODAL
+//    Class names are prefixed with `emp-` on purpose: plain names such as
+//    .modal, .modal-backdrop and .btn collide with the global theme CSS.
+//    ========================================================= */
+// .emp-modal-backdrop {
+//   position: fixed;
+//   top: 0;
+//   right: 0;
+//   bottom: 0;
+//   left: 0;
+//   z-index: $z-modal;
+//   display: flex;
+//   align-items: center;
+//   justify-content: center;
+//   padding: 16px;
+//   background: rgba(15, 22, 12, 0.5);
+//   font-family: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
+//   color: $text;
+// }
+
+// .emp-modal {
+//   // explicit resets in case a global rule still reaches this element
+//   position: relative;
+//   top: auto;
+//   left: auto;
+//   margin: 0;
+//   transform: none;
+
+//   display: flex;
+//   flex-direction: column;
+//   width: 100%;
+//   max-width: 660px;
+//   max-height: calc(100vh - 32px);
+//   background: $surface;
+//   border-radius: 14px;
+//   box-shadow: $shadow-lg;
+//   color: $text;
+//   overflow: hidden;
+
+//   &__head {
+//     display: flex;
+//     align-items: center;
+//     justify-content: space-between;
+//     padding: 18px 26px;
+//     border-bottom: 1px solid $line;
+//     background: $head-bg;
+
+//     h3 { margin: 0; font-size: 18px; font-weight: 600; }
+//   }
+
+//   &__close {
+//     display: grid;
+//     place-items: center;
+//     width: 32px;
+//     height: 32px;
+//     border: 0;
+//     border-radius: 50%;
+//     background: transparent;
+//     font-size: 24px;
+//     line-height: 1;
+//     color: $muted;
+//     cursor: pointer;
+
+//     &:hover { background: $line; color: $text; }
+//     &:focus-visible { @include focus-ring; }
+//   }
+
+//   &__body {
+//     padding: 22px 26px;
+//     overflow-y: auto;
+//     @include thin-scrollbar;
+//   }
+
+//   &__foot {
+//     display: flex;
+//     align-items: center;
+//     justify-content: flex-end;
+//     gap: 10px;
+//     padding: 14px 26px;
+//     border-top: 1px solid $line;
+//     background: $head-bg;
+//   }
+// }
+
+// .emp-form-grid {
+//   display: grid;
+//   gap: 16px 20px;
+
+//   &.two { grid-template-columns: 1fr 1fr; }
+// }
+
+// .emp-field {
+//   display: flex;
+//   flex-direction: column;
+//   gap: 5px;
+//   min-width: 0;
+
+//   > span { font-size: 12px; font-weight: 500; color: $muted; }
+//   &.full { grid-column: 1 / -1; }
+
+//   input,
+//   select {
+//     width: 100%;
+//     padding: 9px 12px;
+//     border: 1px solid $line;
+//     border-radius: $radius-sm;
+//     background: $surface;
+//     font: inherit;
+//     font-size: 14px;
+//     color: $text;
+//     transition: border-color 0.15s, box-shadow 0.15s;
+
+//     &:hover { border-color: darken($line, 10%); }
+//     &:focus {
+//       outline: none;
+//       border-color: $green;
+//       box-shadow: 0 0 0 3px rgba($green, 0.18);
+//     }
+//     &.ng-invalid.ng-touched { border-color: $red; box-shadow: 0 0 0 3px rgba($red, 0.12); }
+//   }
+// }
+
+// .emp-form-section-title {
+//   grid-column: 1 / -1;
+//   margin: 10px 0 0;
+//   padding-bottom: 6px;
+//   border-bottom: 1px solid $line-soft;
+//   font-size: 13px;
+//   font-weight: 600;
+//   letter-spacing: 0.04em;
+//   text-transform: uppercase;
+//   color: $green-dark;
+// }
+
+// .emp-form-hint {
+//   grid-column: 1 / -1;
+//   margin: 0;
+//   font-size: 12.5px;
+//   color: $muted;
+// }
+
+// .emp-form-error {
+//   margin-right: auto;
+//   font-size: 13px;
+//   color: $red;
+// }
+
+// .emp-btn {
+//   padding: 9px 20px;
+//   border: 1px solid transparent;
+//   border-radius: $radius-sm;
+//   font: inherit;
+//   font-size: 14px;
+//   font-weight: 500;
+//   cursor: pointer;
+//   transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+
+//   &:disabled { opacity: 0.55; cursor: not-allowed; }
+//   &:focus-visible { @include focus-ring; }
+
+//   &--primary {
+//     background: $green;
+//     color: #fff;
+//     box-shadow: 0 1px 2px rgba($green, 0.4);
+//     &:hover:not(:disabled) { background: darken($green, 6%); }
+//   }
+//   &--secondary {
+//     background: $surface;
+//     border-color: $line;
+//     color: $text;
+//     &:hover:not(:disabled) { background: $head-bg; border-color: darken($line, 8%); }
+//   }
+// }
+
+
+// Paste into employee-records.component.scss
+.modal-backdrop {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: $z-modal;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  background: rgba(15, 22, 12, 0.5);
-  font-family: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
-  color: $text;
+  z-index: 1000;
 }
 
-.emp-modal {
-  // explicit resets in case a global rule still reaches this element
-  position: relative;
-  top: auto;
-  left: auto;
-  margin: 0;
-  transform: none;
-
+.modal-box {
+  background: #fff;
+  border-radius: 8px;
+  width: min(720px, 94vw);
+  max-height: 90vh;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  max-width: 660px;
-  max-height: calc(100vh - 32px);
-  background: $surface;
-  border-radius: 14px;
-  box-shadow: $shadow-lg;
-  color: $text;
-  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 
-  &__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 18px 26px;
-    border-bottom: 1px solid $line;
-    background: $head-bg;
-
-    h3 { margin: 0; font-size: 18px; font-weight: 600; }
+  .modal-title {
+    margin: 0;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e5e5e5;
+    font-size: 18px;
   }
 
-  &__close {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    font-size: 24px;
-    line-height: 1;
-    color: $muted;
-    cursor: pointer;
-
-    &:hover { background: $line; color: $text; }
-    &:focus-visible { @include focus-ring; }
-  }
-
-  &__body {
-    padding: 22px 26px;
+  .modal-body {
+    padding: 20px;
     overflow-y: auto;
-    @include thin-scrollbar;
   }
 
-  &__foot {
+  .modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 18px;
+  }
+
+  .form-item {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    gap: 4px;
+
+    &.full { grid-column: 1 / -1; }
+
+    label { font-size: 12px; color: #666; }
+
+    input, select {
+      padding: 8px 10px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      font-size: 14px;
+
+      &:focus { outline: 2px solid #4a90d9; border-color: transparent; }
+    }
+  }
+
+  .modal-error { color: #c0392b; margin: 14px 0 0; font-size: 13px; }
+
+  .modal-actions {
+    display: flex;
     justify-content: flex-end;
     gap: 10px;
-    padding: 14px 26px;
-    border-top: 1px solid $line;
-    background: $head-bg;
-  }
-}
+    padding: 14px 20px;
+    border-top: 1px solid #e5e5e5;
 
-.emp-form-grid {
-  display: grid;
-  gap: 16px 20px;
+    button {
+      padding: 8px 18px;
+      border-radius: 4px;
+      border: 1px solid #bbb;
+      background: #fff;
+      cursor: pointer;
 
-  &.two { grid-template-columns: 1fr 1fr; }
-}
-
-.emp-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-
-  > span { font-size: 12px; font-weight: 500; color: $muted; }
-  &.full { grid-column: 1 / -1; }
-
-  input,
-  select {
-    width: 100%;
-    padding: 9px 12px;
-    border: 1px solid $line;
-    border-radius: $radius-sm;
-    background: $surface;
-    font: inherit;
-    font-size: 14px;
-    color: $text;
-    transition: border-color 0.15s, box-shadow 0.15s;
-
-    &:hover { border-color: darken($line, 10%); }
-    &:focus {
-      outline: none;
-      border-color: $green;
-      box-shadow: 0 0 0 3px rgba($green, 0.18);
+      &:disabled { opacity: 0.6; cursor: default; }
     }
-    &.ng-invalid.ng-touched { border-color: $red; box-shadow: 0 0 0 3px rgba($red, 0.12); }
+
+    .btn-save { background: #1f6feb; border-color: #1f6feb; color: #fff; }
   }
 }
 
-.emp-form-section-title {
-  grid-column: 1 / -1;
-  margin: 10px 0 0;
-  padding-bottom: 6px;
-  border-bottom: 1px solid $line-soft;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: $green-dark;
-}
-
-.emp-form-hint {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: 12.5px;
-  color: $muted;
-}
-
-.emp-form-error {
-  margin-right: auto;
-  font-size: 13px;
-  color: $red;
-}
-
-.emp-btn {
-  padding: 9px 20px;
-  border: 1px solid transparent;
-  border-radius: $radius-sm;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
-
-  &:disabled { opacity: 0.55; cursor: not-allowed; }
-  &:focus-visible { @include focus-ring; }
-
-  &--primary {
-    background: $green;
-    color: #fff;
-    box-shadow: 0 1px 2px rgba($green, 0.4);
-    &:hover:not(:disabled) { background: darken($green, 6%); }
-  }
-  &--secondary {
-    background: $surface;
-    border-color: $line;
-    color: $text;
-    &:hover:not(:disabled) { background: $head-bg; border-color: darken($line, 8%); }
-  }
+@media (max-width: 600px) {
+  .modal-box .modal-grid { grid-template-columns: 1fr; }
 }
 
 /* =========================================================

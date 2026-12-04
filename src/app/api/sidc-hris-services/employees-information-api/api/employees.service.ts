@@ -18,7 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { CreateBulkEmployeesCommand } from '../model/createBulkEmployeesCommand';
-import { CreateEmployeesCommand } from '../model/createEmployeesCommand';
+import { UpdateEmployeeActiveStatusCommand } from '../model/updateEmployeeActiveStatusCommand';
 import { UpdateEmployeeCommand } from '../model/updateEmployeeCommand';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -102,106 +102,6 @@ export class EmployeesService {
         return this.httpClient.request<any>('post',`${this.basePath}/api/Employees/bulk`,
             {
                 body: body,
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Create a new Employees
-     * 
-     * @param body 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public createEmployees(body: CreateEmployeesCommand, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public createEmployees(body: CreateEmployeesCommand, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public createEmployees(body: CreateEmployeesCommand, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public createEmployees(body: CreateEmployeesCommand, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-        if (body === null || body === undefined) {
-            throw new Error('Required parameter body was null or undefined when calling createEmployees.');
-        }
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.accessToken) {
-            const accessToken = typeof this.configuration.accessToken === 'function'
-                ? this.configuration.accessToken()
-                : this.configuration.accessToken;
-            headers = headers.set('Authorization', 'Bearer ' + accessToken);
-        }
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-            'application/json'
-        ];
-        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
-        if (httpContentTypeSelected != undefined) {
-            headers = headers.set('Content-Type', httpContentTypeSelected);
-        }
-
-        return this.httpClient.request<any>('post',`${this.basePath}/api/Employees`,
-            {
-                body: body,
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Delete an employee
-     * 
-     * @param id 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public deleteEmployee(id: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public deleteEmployee(id: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public deleteEmployee(id: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public deleteEmployee(id: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-        if (id === null || id === undefined) {
-            throw new Error('Required parameter id was null or undefined when calling deleteEmployee.');
-        }
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.accessToken) {
-            const accessToken = typeof this.configuration.accessToken === 'function'
-                ? this.configuration.accessToken()
-                : this.configuration.accessToken;
-            headers = headers.set('Authorization', 'Bearer ' + accessToken);
-        }
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
-
-        return this.httpClient.request<any>('delete',`${this.basePath}/api/Employees/${encodeURIComponent(String(id))}`,
-            {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -316,21 +216,74 @@ export class EmployeesService {
      * Update an existing employee
      * 
      * @param body 
-     * @param id 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public updateEmployee(body: UpdateEmployeeCommand, id: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public updateEmployee(body: UpdateEmployeeCommand, id: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public updateEmployee(body: UpdateEmployeeCommand, id: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public updateEmployee(body: UpdateEmployeeCommand, id: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public updateEmployee(body: UpdateEmployeeCommand, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public updateEmployee(body: UpdateEmployeeCommand, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public updateEmployee(body: UpdateEmployeeCommand, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public updateEmployee(body: UpdateEmployeeCommand, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (body === null || body === undefined) {
             throw new Error('Required parameter body was null or undefined when calling updateEmployee.');
         }
 
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.accessToken) {
+            const accessToken = typeof this.configuration.accessToken === 'function'
+                ? this.configuration.accessToken()
+                : this.configuration.accessToken;
+            headers = headers.set('Authorization', 'Bearer ' + accessToken);
+        }
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<any>('put',`${this.basePath}/api/Employees`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Update an employee&#x27;s active status
+     * 
+     * @param body 
+     * @param id 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public updateEmployeeActiveStatus(body: UpdateEmployeeActiveStatusCommand, id: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public updateEmployeeActiveStatus(body: UpdateEmployeeActiveStatusCommand, id: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public updateEmployeeActiveStatus(body: UpdateEmployeeActiveStatusCommand, id: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public updateEmployeeActiveStatus(body: UpdateEmployeeActiveStatusCommand, id: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (body === null || body === undefined) {
+            throw new Error('Required parameter body was null or undefined when calling updateEmployeeActiveStatus.');
+        }
+
         if (id === null || id === undefined) {
-            throw new Error('Required parameter id was null or undefined when calling updateEmployee.');
+            throw new Error('Required parameter id was null or undefined when calling updateEmployeeActiveStatus.');
         }
 
         let headers = this.defaultHeaders;

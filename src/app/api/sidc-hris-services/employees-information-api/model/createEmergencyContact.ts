@@ -9,14 +9,11 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { EnumAddressType } from './enumAddressType';
 
-export interface UpdateAddressItem { 
-    id?: string;
-    addressType?: EnumAddressType;
-    street?: string;
-    barangay?: string;
-    city?: string;
-    province?: string;
-    zipCode?: string;
+export interface CreateEmergencyContact { 
+    name?: string;
+    relationship?: string;
+    contactNumber?: string;
+    address?: string;
+    isPrimary?: boolean;
 }

@@ -10,11 +10,13 @@
  * Do not edit the class manually.
  */
 
-export type EnumEmploymentStatus = 1 | 2 | 3 | 4;
+export type EnumEmploymentStatus = 1 | 2 | 3 | 4 | 5 | 6;
 
 export const EnumEmploymentStatus = {
     NUMBER_1: 1 as EnumEmploymentStatus,
     NUMBER_2: 2 as EnumEmploymentStatus,
     NUMBER_3: 3 as EnumEmploymentStatus,
-    NUMBER_4: 4 as EnumEmploymentStatus
+    NUMBER_4: 4 as EnumEmploymentStatus,
+    NUMBER_5: 5 as EnumEmploymentStatus,
+    NUMBER_6: 6 as EnumEmploymentStatus
 };

@@ -19,6 +19,7 @@ export interface CreateEmployeeAssignmentsCommand {
     branchId?: string;
     strategicGroupId?: string;
     employmentStatus?: EnumEmploymentStatus;
+    contractDuration?: string;
     movementType?: EnumMovementType;
     effectiveFrom?: string;
     effectiveTo?: string;

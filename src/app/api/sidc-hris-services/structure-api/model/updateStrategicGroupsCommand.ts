@@ -1,5 +1,5 @@
 /**
- * Employees Information API
+ * Structure API
  * A production-ready Clean Architecture template for .NET 10 by Mukesh Murugan
  *
  * OpenAPI spec version: v1
@@ -10,10 +10,8 @@
  * Do not edit the class manually.
  */
 
-export interface UpdateGovernmentIdsItem { 
-    sssNumber?: string;
-    pagIbigNumber?: string;
-    philHealthNumber?: string;
-    tinNumber?: string;
-    healthCardNumber?: string;
+export interface UpdateStrategicGroupsCommand { 
+    id?: string;
+    code?: string;
+    name?: string;
 }
