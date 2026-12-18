@@ -1,13 +1,14 @@
 import { formatDate } from '@angular/common';
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, Observable, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { forkJoin, Observable, of, Subject, throwError } from 'rxjs';
+import { catchError, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 import {
   EmployeeAddressesService,
   EmployeeAssignmentsService,
   EmployeeCompensationsService,
   EmployeeEmergencyContactsService,
+  EmployeeEducationsService,
   EmployeeGovernmentIdsService,
   EmployeesService
 } from 'app/api/sidc-hris-services/employees-information-api';
@@ -17,6 +18,16 @@ import {
   EmployeePerformanceEvaluationsService,
   EmployeeTrainingParticipantsService
 } from 'app/api/sidc-hris-services/employee-development-records-api';
+
+import {
+  PositionsService,
+  DepartmentsService,
+  BranchesService,
+  RegionsService,
+  DivisionsService,
+  StrategicGroupsService
+} from 'app/api/sidc-hris-services/structure-api';
+
 
 /* =========================================================
    LISTS (TODO: confirm numbers with your backend enums)
@@ -52,6 +63,9 @@ const MOVEMENT_TYPES = [
   { value: 6, label: 'Separation' }
 ];
 
+// Used when an assignment has no valid movement type saved yet
+const MOVEMENT_HIRE = 1;
+
 const ADDRESS_PRESENT = 1;
 const ADDRESS_PERMANENT = 2;
 
@@ -76,18 +90,45 @@ const TABLE_TITLES: any = {
   disciplinary: 'Summary of Disciplinary Action Received'
 };
 
+// Job Summary fields where you can pick OR type a new value
+const LOOKUP_FIELDS = [
+  { key: 'positionId',       lookup: 'positions',       nameKey: 'positionName',       label: 'Job Title' },
+  { key: 'branchId',         lookup: 'branches',        nameKey: 'branchName',         label: 'Branch' },
+  { key: 'departmentId',     lookup: 'departments',     nameKey: 'departmentName',     label: 'Department' },
+  { key: 'regionId',         lookup: 'regions',         nameKey: 'regionName',         label: 'Region' },
+  { key: 'divisionId',       lookup: 'divisions',       nameKey: 'divisionName',       label: 'Division' },
+  { key: 'strategicGroupId', lookup: 'strategicGroups', nameKey: 'strategicGroupName', label: 'Strategic Group' }
+];
+
 const PAGE_SIZE = 1000;
+
+// Employee search bar
+const SEARCH_PAGE_SIZE = 100;   // same page size as the employee list page
+const SEARCH_MAX_RESULTS = 8;   // rows shown in the dropdown
+
+interface Option {
+  value: any;
+  label: string;
+}
+
+interface SearchItem {
+  employeeNumber: string;
+  name: string;
+  position: string;
+  searchText: string;   // normalized name + employee number
+}
 
 interface EditField {
   key: string;
   label: string;
-  type: 'text' | 'number' | 'date' | 'email' | 'select';
-  options?: { value: any; label: string }[];
+  type: 'text' | 'number' | 'date' | 'email' | 'select' | 'combo';
+  options?: Option[];
+  lookup?: string;
   full?: boolean;
   required?: boolean;
 }
 
-const toOptions = (list: { value: number; label: string }[]) => list;
+const toOptions = (list: { value: any; label: string }[]) => list;
 
 // addresses are split into 5 inputs each
 const addressFields = (prefix: string, title: string): EditField[] => [
@@ -103,7 +144,7 @@ const addressFields = (prefix: string, title: string): EditField[] => [
   templateUrl: './employee-records.component.html',
   styleUrls: ['./employee-records.component.scss']
 })
-export class EmployeeRecordsComponent implements OnInit {
+export class EmployeeRecordsComponent implements OnInit, OnDestroy {
 
   /* =========================================================
      VARIABLES
@@ -130,6 +171,25 @@ export class EmployeeRecordsComponent implements OnInit {
   evaluations: any[] = [];
   chart: any = this.makeChart([]);
 
+  // Dropdown lists for the Job Summary edit modal
+  lookups: { [key: string]: Option[] } = {
+    positions: [], departments: [], branches: [], regions: [], divisions: [], strategicGroups: []
+  };
+
+  // Employee search bar
+  searchTerm = '';
+  searchOpen = false;
+  searchLoading = false;
+  searchError = '';
+  searchResults: SearchItem[] = [];
+  searchTotal = 0;
+  searchIndex = 0;                      // highlighted result
+  private searchList: SearchItem[] | null = null;   // null = not loaded yet
+
+  // Cancels requests of the previous employee, so their data never shows on the next one
+  private cancelLoads$ = new Subject<void>();
+  private destroy$ = new Subject<void>();
+
   // Table menu
   openMenu: string | null = null;
   expandedKey: string | null = null;
@@ -152,24 +212,272 @@ export class EmployeeRecordsComponent implements OnInit {
     private assignmentsService: EmployeeAssignmentsService,
     private addressesService: EmployeeAddressesService,
     private emergencyService: EmployeeEmergencyContactsService,
-    private governmentIdsService: EmployeeGovernmentIdsService
+    private governmentIdsService: EmployeeGovernmentIdsService,
+    private educationsService: EmployeeEducationsService,
+    private positionsService: PositionsService,
+    private departmentsService: DepartmentsService,
+    private branchesService: BranchesService,
+    private regionsService: RegionsService,
+    private divisionsService: DivisionsService,
+    private strategicGroupsService: StrategicGroupsService
   ) { }
 
   /* =========================================================
      START
      ========================================================= */
   ngOnInit(): void {
-    this.employeeNumber = this.route.snapshot.paramMap.get('employeeNumber') || '';
-
     const tab = this.route.snapshot.queryParamMap.get('tab');
     if (this.navItems.some(n => n.key === tab)) {
       this.activeTab = tab as string;
     }
 
-    this.loadEmployee();
+    this.loadLookups();
+
+    // Runs now, and again every time the search bar opens another employee
+    this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      this.employeeNumber = params.get('employeeNumber') || '';
+      this.resetRecord();
+      this.loadEmployee();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.cancelLoads$.next();
+    this.destroy$.next();
+  }
+
+  // Clears the previous employee from the page
+  private resetRecord(): void {
+    this.employee = null;
+    this.movementRows = [];
+    this.trainingRows = [];
+    this.disciplinaryRows = [];
+    this.evaluations = [];
+    this.chart = this.makeChart([]);
+    this.openMenu = null;
+    this.expandedKey = null;
+    this.editModal = null;
+    this.saving = false;
+  }
+
+  /* =========================================================
+     EMPLOYEE SEARCH BAR
+     ========================================================= */
+  get showSearchResults(): boolean {
+    return this.searchOpen && !!this.normalize(this.searchTerm);
+  }
+
+  onSearchFocus(): void {
+    this.searchOpen = true;
+    this.loadSearchList();
+  }
+
+  onSearch(): void {
+    this.searchOpen = true;
+    this.loadSearchList();
+    this.filterSearch();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.filterSearch();
+  }
+
+  // Up / Down moves the highlight, Enter opens it (Esc is handled in onEscape)
+  onSearchKey(event: KeyboardEvent): void {
+    const count = this.searchResults.length;
+    if (!this.showSearchResults || !count) { return; }
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      this.searchIndex = (this.searchIndex + 1) % count;
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.searchIndex = (this.searchIndex - 1 + count) % count;
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      this.openRecord(this.searchResults[this.searchIndex]);
+    }
+  }
+
+  // Closes the results when focus leaves the search bar (e.g. Tab)
+  onSearchFocusOut(event: FocusEvent): void {
+    const box = event.currentTarget as HTMLElement;
+    if (!box.contains(event.relatedTarget as Node | null)) { this.searchOpen = false; }
+  }
+
+  // Opens the chosen employee and stays on the same tab
+  openRecord(item: SearchItem): void {
+    this.searchOpen = false;
+    this.clearSearch();
+    if (item.employeeNumber === this.employeeNumber) { return; }
+
+    this.router.navigate(['/employees-information', item.employeeNumber, 'employee-records'], {
+      queryParamsHandling: 'preserve'
+    });
+  }
+
+  // Every typed word must match, in any order
+  private filterSearch(): void {
+    const words = this.normalize(this.searchTerm).split(' ').filter(w => w);
+    const found = words.length
+      ? (this.searchList || []).filter(e => words.every(w => e.searchText.includes(w)))
+      : [];
+    this.searchTotal = found.length;
+    this.searchResults = found.slice(0, SEARCH_MAX_RESULTS);
+    this.searchIndex = 0;
+  }
+
+  // Loads the employee list once, the first time the search bar is used
+  private loadSearchList(): void {
+    if (this.searchList || this.searchLoading) { return; }
+    this.searchLoading = true;
+    this.searchError = '';
+
+    const getPage = (page: number): Observable<any> =>
+      this.employeesService.getAllEmployees(page, SEARCH_PAGE_SIZE) as Observable<any>;
+
+    getPage(1).pipe(
+      switchMap((first: any) => {
+        const rest: Observable<any>[] = [];
+        for (let p = 2; p <= (first?.totalPages ?? 1); p++) { rest.push(getPage(p)); }
+        return rest.length ? forkJoin(rest).pipe(map((pages: any[]) => [first, ...pages])) : of([first]);
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (pages: any[]) => {
+        const all: any[] = pages.reduce((list, p) => list.concat(p?.items ?? []), []);
+        this.searchList = all.map(e => this.toSearchItem(e));
+        this.searchLoading = false;
+        this.filterSearch();
+      },
+      error: err => {
+        console.error('Failed to load employees for search', err);
+        this.searchLoading = false;
+        this.searchError = 'Unable to load employees. Type again to retry.';
+      }
+    });
+  }
+
+  private toSearchItem(e: any): SearchItem {
+    const jobs: any[] = e.assignments || [];
+    const job = jobs.find(a => a.isCurrent) || jobs[0];
+    return {
+      employeeNumber: e.employeeNumber,
+      name: this.nameOf(e),
+      position: job?.positionName || '',
+      searchText: this.normalize(
+        [e.firstName, e.middleName, e.lastName, e.suffix, e.employeeNumber].filter(p => p).join(' '))
+    };
+  }
+
+  // Lowercase, ñ -> n, no punctuation, single spaces
+  private normalize(value: string | null | undefined): string {
+    return (value ?? '')
+      .normalize('NFD')
+      .toLowerCase()
+      .replace(/,/g, ' ')
+      .replace(/[^a-z0-9\s]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /* =========================================================
+     LOOKUPS (position, branch, department...)
+     ========================================================= */
+
+  // TODO: check the method names against your generated services
+  private lookupApi: { [key: string]: { list: () => Observable<any>; create: (body: any) => Observable<any> } } = {
+    positions: {
+      list: () => this.positionsService.getAllPositions(1, PAGE_SIZE),
+      create: body => this.positionsService.createPositions(body)
+    },
+    departments: {
+      list: () => this.departmentsService.getAllDepartments(1, PAGE_SIZE),
+      create: body => this.departmentsService.createDepartments(body)
+    },
+    branches: {
+      list: () => this.branchesService.getAllBranches(1, PAGE_SIZE),
+      create: body => this.branchesService.createBranches(body)
+    },
+    regions: {
+      list: () => this.regionsService.getAllRegions(1, PAGE_SIZE),
+      create: body => this.regionsService.createRegions(body)
+    },
+    divisions: {
+      list: () => this.divisionsService.getAllDivisions(1, PAGE_SIZE),
+      create: body => this.divisionsService.createDivisions(body)
+    },
+    strategicGroups: {
+      list: () => this.strategicGroupsService.getAllStrategicGroups(1, PAGE_SIZE),
+      create: body => this.strategicGroupsService.createStrategicGroups(body)
+    }
+  };
+
+  private loadLookups(): void {
+    Object.keys(this.lookupApi).forEach(key =>
+      this.fetchOptions(key).subscribe({
+        error: err => console.error('Failed to load ' + key, err)
+      }));
+  }
+
+  // Loads one list and stores it (also updates the modal if it is open)
+  private fetchOptions(key: string): Observable<Option[]> {
+    return this.lookupApi[key].list().pipe(
+      map((res: any) => {
+        const items = Array.isArray(res) ? res
+          : res?.items ?? res?.data?.items ?? res?.data ?? [];
+        return items.map((x: any) => ({
+          value: x.id,
+          label: x.name ?? x.title ?? x.positionName ?? x.departmentName ?? x.branchName
+            ?? x.regionName ?? x.divisionName ?? x.strategicGroupName ?? x.description ?? ''
+        }));
+      }),
+      tap((list: Option[]) => {
+        this.lookups[key] = list;
+        const field = this.editModal?.fields.find(f => f.lookup === key);
+        if (field) { field.options = list; }
+      })
+    );
+  }
+
+  private findOption(lookup: string, text: string): Option | undefined {
+    const wanted = text.trim().toLowerCase();
+    return this.lookups[lookup].find(o => o.label.trim().toLowerCase() === wanted);
+  }
+
+  // The name currently saved on the assignment
+  private savedName(item: typeof LOOKUP_FIELDS[number], a: any): string {
+    const option = this.lookups[item.lookup].find(o => o.value === a[item.key]);
+    return option?.label || a[item.nameKey] || '';
+  }
+
+  // Turns the typed text into an id. Creates the item first if it does not exist.
+  private resolveId(item: typeof LOOKUP_FIELDS[number], a: any): Observable<any> {
+    const text = String(this.form[item.key] || '').trim();
+
+    if (text === this.savedName(item, a)) { return of(a[item.key] ?? null); }
+    // blank box: keep what is saved instead of clearing it
+    if (!text) { return of(a[item.key] ?? null); }
+
+    const existing = this.findOption(item.lookup, text);
+    if (existing) { return of(existing.value); }
+
+    return this.lookupApi[item.lookup].create({ name: text }).pipe(
+      switchMap(() => this.fetchOptions(item.lookup)),
+      switchMap(() => {
+        const created = this.findOption(item.lookup, text);
+        return created
+          ? of(created.value)
+          : throwError(() => ({ error: { message: item.label + ' was created but could not be found.' } }));
+      })
+    );
   }
 
   loadEmployee(): void {
+    this.cancelLoads$.next();
+    this.loading = false;
+
     if (!this.employeeNumber) {
       this.errorMessage = 'No employee number provided.';
       return;
@@ -178,7 +486,7 @@ export class EmployeeRecordsComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.employeesService.getEmployeesByEmployeeNumber(this.employeeNumber).subscribe({
+    this.employeesService.getEmployeesByEmployeeNumber(this.employeeNumber).pipe(takeUntil(this.cancelLoads$)).subscribe({
       next: (res: any) => {
         this.loading = false;
         this.employee = res;
@@ -211,8 +519,10 @@ export class EmployeeRecordsComponent implements OnInit {
      PROFILE + OVERVIEW
      ========================================================= */
   get fullName(): string {
-    const e = this.employee;
-    if (!e) { return ''; }
+    return this.employee ? this.nameOf(this.employee) : '';
+  }
+
+  private nameOf(e: any): string {
     const middle = e.middleName ? e.middleName.charAt(0) + '.' : '';
     return [e.firstName, middle, e.lastName, e.suffix].filter(p => p).join(' ');
   }
@@ -314,7 +624,7 @@ export class EmployeeRecordsComponent implements OnInit {
       return {
         level: row.label,
         school: (ed && ed.schoolName) || 'n/a',
-        address: 'n/a', // not in the API yet
+        address: (ed && ed.address) || 'n/a',
         years: ed ? ed.yearStarted + ' to ' + (ed.yearGraduated || 'Present') : 'n/a',
         course: (ed && ed.courseProgram) || noCourse
       };
@@ -330,14 +640,14 @@ export class EmployeeRecordsComponent implements OnInit {
     return sorted.map((now, i) => {
       const before = i > 0 ? sorted[i - 1] : null;
       return {
-        description: this.findLabel(MOVEMENT_TYPES, now.movementType) || '-',
-        startDate: now.effectiveFrom,
-        positionFrom: (before && before.positionName) || '-',
-        positionTo: now.positionName || '-',
-        divisionFrom: (before && before.branchName) || '-',
-        divisionTo: now.branchName || '-',
-        departmentFrom: (before && before.departmentName) || '-',
-        departmentTo: now.departmentName || '-'
+        // description: this.findLabel(MOVEMENT_TYPES, now.movementType) || '-',
+        // startDate: now.effectiveFrom,
+        // positionFrom: (before && before.positionName) || '-',
+        // positionTo: now.positionName || '-',
+        // divisionFrom: (before && before.branchName) || '-',
+        // divisionTo: now.branchName || '-',
+        // departmentFrom: (before && before.departmentName) || '-',
+        // departmentTo: now.departmentName || '-'
       };
     });
   }
@@ -347,7 +657,7 @@ export class EmployeeRecordsComponent implements OnInit {
      ========================================================= */
   private loadTrainings(): void {
     // TODO: ask the backend for an employeeId filter. For now we filter here.
-    this.trainingService.getAllEmployeeTrainingParticipants(1, PAGE_SIZE).subscribe({
+    this.trainingService.getAllEmployeeTrainingParticipants(1, PAGE_SIZE).pipe(takeUntil(this.cancelLoads$)).subscribe({
       next: (res: any) => {
         this.trainingRows = ((res && res.items) || [])
           .filter((p: any) => p.employeeId === this.employee.id)
@@ -371,6 +681,7 @@ export class EmployeeRecordsComponent implements OnInit {
   private loadPerformance(): void {
     this.performanceService
       .getAllEmployeePerformanceEvaluations(1, PAGE_SIZE, this.employee.id)
+      .pipe(takeUntil(this.cancelLoads$))
       .subscribe({
         next: (res: any) => {
           const list = ((res && res.items) || [])
@@ -477,7 +788,7 @@ export class EmployeeRecordsComponent implements OnInit {
     forkJoin({
       cases: this.casesService.getAllEmployeeDisciplinaryCases(1, PAGE_SIZE, id).pipe(catchError(() => of(null))),
       actions: this.actionsService.getAllDisciplinaryActions(1, PAGE_SIZE, undefined, id).pipe(catchError(() => of(null)))
-    }).subscribe((res: any) => {
+    }).pipe(takeUntil(this.cancelLoads$)).subscribe((res: any) => {
       const cases = (res.cases && res.cases.items) || [];
       const actions = (res.actions && res.actions.items) || [];
 
@@ -584,16 +895,18 @@ export class EmployeeRecordsComponent implements OnInit {
     };
   }
 
-  // Click anywhere closes the menu
+  // Click anywhere closes the menu and the search results
   @HostListener('document:click')
   closeMenu(): void {
     this.openMenu = null;
+    this.searchOpen = false;
   }
 
-  // Esc closes the menu, the expanded table and the edit modal
+  // Esc closes the menu, the search results, the expanded table and the edit modal
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.openMenu = null;
+    this.searchOpen = false;
     this.expandedKey = null;
     this.closeEdit();
   }
@@ -613,16 +926,67 @@ export class EmployeeRecordsComponent implements OnInit {
     this.editModal = null;
   }
 
+  // Movement Type is only editable in the Job Summary modal when the employment status changed
+  isFieldDisabled(key: string): boolean {
+    if (this.editModal?.key !== 'jobSummary' || key !== 'movementType') { return false; }
+    return !this.jobSummaryChanged();
+  }
+
+  // True when the employment status was changed in the Job Summary form
+  private jobSummaryChanged(): boolean {
+    const a = this.currentAssignment;
+    if (!a) { return false; }
+    return this.form.employmentStatus !== a.employmentStatus;
+  }
+
+  // The saved movement type, or Hire when none is saved yet
+  private savedMovementType(): number {
+    const t = this.currentAssignment?.movementType;
+    return MOVEMENT_TYPES.some(m => m.value === t) ? t : MOVEMENT_HIRE;
+  }
+
   saveEdit(): void {
-    if (!this.editModal || !this.employee) { return; }
+    if (!this.editModal || !this.employee || this.saving) { return; }
+
+    // Generic check: every field marked required must have a value
+    const missing = this.editModal.fields.find(f =>
+      f.required && (this.form[f.key] === null || this.form[f.key] === undefined || String(this.form[f.key]).trim() === ''));
+    if (missing) {
+      this.saveError = missing.label + ' is required.';
+      return;
+    }
 
     if (this.editModal.key === 'jobSummary') {
       const a = this.currentAssignment;
-      const statusChanged = !!a && this.form.employmentStatus !== a.employmentStatus;
-      const needsMovement = !!a && (statusChanged || !a.movementType);
-  
-      if (needsMovement && !this.form.movementType) {
-        this.saveError = 'Please select a Movement Type when changing the employment status.';
+      if (a) {
+        const f = this.form;
+
+        if (this.jobSummaryChanged() && !f.movementType) {
+          this.saveError = 'Please select a Movement Type when changing the employment status.';
+          return;
+        }
+
+        // Ask before creating, so a typo does not become a new record
+        const newItems = LOOKUP_FIELDS
+          .filter(item => {
+            const text = String(f[item.key] || '').trim();
+            return text && text !== this.savedName(item, a) && !this.findOption(item.lookup, text);
+          })
+          .map(item => item.label + ': ' + String(f[item.key]).trim());
+
+        if (newItems.length && !window.confirm('These will be added as new items:\n\n' + newItems.join('\n'))) {
+          return;
+        }
+      }
+    }
+
+    if (this.editModal.key === 'education') {
+      if (!this.form.level) {
+        this.saveError = 'Please select a Level.';
+        return;
+      }
+      if (!this.form.schoolName || !this.form.yearStarted) {
+        this.saveError = 'Name of Institution and Year Started are required.';
         return;
       }
     }
@@ -637,36 +1001,102 @@ export class EmployeeRecordsComponent implements OnInit {
       next: () => {
         this.saving = false;
         this.editModal = null;
+        this.searchList = null;         // names may have changed: reload the search list next time
         this.loadEmployee();            // reload so every card shows the new data
       },
       error: err => {
         this.saving = false;
         console.error('Save failed', err);
-        this.saveError = (err && err.error && (err.error.message || err.error.title)) || 'Unable to save. Please try again.';
+        this.saveError = (err && err.error && (err.error.message || err.error.title || err.error.detail)) || 'Unable to save. Please try again.';
       }
+    });
+  }
+
+  // Runs when a dropdown in the modal changes
+  onFieldChange(key: string): void {
+    if (!this.editModal) { return; }
+
+    // Job Summary: if the status went back to the saved one, restore the saved movement type
+    if (this.editModal.key === 'jobSummary' && key === 'employmentStatus') {
+      if (!this.jobSummaryChanged()) {
+        this.form.movementType = this.savedMovementType();
+      }
+      return;
+    }
+
+    // Education: load that level's saved data and show/hide the Course field
+    if (this.editModal.key !== 'education' || key !== 'level') { return; }
+
+    const level = this.form.level;
+    if (level === null || level === undefined) { return; }
+
+    this.editModal.fields = this.educationFields(level);
+    this.form = this.educationForm(level);
+  }
+
+  /* ---------- 0. PROFILE (name, employee number, active status) ---------- */
+  openEditProfile(): void {
+    const e = this.employee;
+    this.openEdit('profile', 'Edit Employee Profile', [
+      { key: 'employeeNumber', label: 'Employee Number', type: 'text', full: true, required: true },
+      { key: 'firstName',  label: 'First Name',  type: 'text', required: true },
+      { key: 'middleName', label: 'Middle Name', type: 'text' },
+      { key: 'lastName',   label: 'Last Name',   type: 'text', required: true },
+      { key: 'suffix',     label: 'Suffix',      type: 'text' },
+      { key: 'isActive',   label: 'Status',      type: 'select', full: true,
+        options: [{ value: true, label: 'Active' }, { value: false, label: 'Separated' }] }
+    ], {
+      employeeNumber: e.employeeNumber ?? '',
+      firstName: e.firstName ?? '',
+      middleName: e.middleName ?? '',
+      lastName: e.lastName ?? '',
+      suffix: e.suffix ?? '',
+      isActive: e.isActive ?? true
     });
   }
 
   /* ---------- 1. JOB SUMMARY ---------- */
   openEditJobSummary(): void {
     const e = this.employee, a = this.currentAssignment || {};
+
+    // These boxes hold the NAME (text). It is turned into an id when saving.
+    const names: any = {};
+    LOOKUP_FIELDS.forEach(item => names[item.key] = this.savedName(item, a));
+
+    const combo = (key: string, extra: Partial<EditField> = {}): EditField => {
+      const item = LOOKUP_FIELDS.find(x => x.key === key)!;
+      return {
+        key, label: item.label, type: 'combo', lookup: item.lookup,
+        options: this.lookups[item.lookup], ...extra
+      };
+    };
+
     this.openEdit('jobSummary', 'Edit Job Summary', [
       { key: 'employmentStatus', label: 'Employment Status', type: 'select', options: toOptions(EMPLOYMENT_STATUSES) },
-      { key: 'movementType', label: 'Movement Type (required when changing status)', type: 'select', options: toOptions(MOVEMENT_TYPES) },
+      { key: 'movementType', label: 'Movement Type (editable only when changing the status)', type: 'select', options: toOptions(MOVEMENT_TYPES) },
+      combo('positionId', { full: true }),
+      combo('branchId'),
+      combo('departmentId'),
+      combo('regionId'),
+      combo('divisionId'),
+      combo('strategicGroupId', { full: true }),
       { key: 'dateHired', label: 'Date Hired', type: 'date' },
       { key: 'startDateAgencyEmployment', label: 'Start Date of Agency Employment', type: 'date' },
       { key: 'startDateProbationaryEmployment', label: 'Start Date of Probationary Employment', type: 'date' },
-      { key: 'startDateRegularEmployment', label: 'Start Date of Regular Employment', type: 'date' },
-      // Position / Department / Branch / Strategic Group need dropdowns of IDs
-      // (positionId, departmentId...). Add them once you have those lookup services.
+      { key: 'startDateRegularEmployment', label: 'Start Date of Regular Employment', type: 'date' }
     ], {
+      ...names,
       employmentStatus: a.employmentStatus ?? null,
-      movementType: a.movementType || null,
+      // no saved movement type (null or 0) -> default to Hire
+      movementType: this.savedMovementType(),
       dateHired: this.dateInput(e.dateHired),
       startDateAgencyEmployment: this.dateInput(e.startDateAgencyEmployment),
       startDateProbationaryEmployment: this.dateInput(e.startDateProbationaryEmployment),
       startDateRegularEmployment: this.dateInput(e.startDateRegularEmployment)
     });
+
+    // Refresh the lists every time the modal opens
+    this.loadLookups();
   }
 
   /* ---------- 2. COMPENSATION ---------- */
@@ -762,8 +1192,46 @@ export class EmployeeRecordsComponent implements OnInit {
     });
   }
 
-  // Not built yet - education is left untouched on purpose
-  openEditEducation(): void { }
+  /* ---------- 7. EDUCATION (pick a level inside the modal) ---------- */
+  openEditEducation(level: number = 1): void {
+    this.openEdit('education', 'Edit Educational Background',
+      this.educationFields(level), this.educationForm(level));
+  }
+
+  private educationFields(level: number): EditField[] {
+    const row = EDUCATION_ROWS.find(r => r.level === level);
+
+    return [
+      { key: 'level', label: 'Level', type: 'select', full: true,
+        options: EDUCATION_ROWS.map(r => ({ value: r.level, label: r.label })) },
+      { key: 'schoolName', label: 'Name of Institution', type: 'text', full: true },
+      ...(row && row.hasCourse
+        ? [{ key: 'courseProgram', label: 'Course / Program', type: 'text', full: true } as EditField]
+        : []),
+      { key: 'address', label: 'Address', type: 'text', full: true },
+      { key: 'yearStarted', label: 'Year Started', type: 'number' },
+      { key: 'yearGraduated', label: 'Year Graduated', type: 'number' },
+      { key: 'isGraduate', label: 'Graduate?', type: 'select',
+        options: [{ value: true, label: 'Yes' }, { value: false, label: 'No' }] },
+      { key: 'honors', label: 'Honors', type: 'text' }
+    ];
+  }
+
+  private educationForm(level: number): any {
+    const ed = this.educationOf(level) || {};
+    return {
+      level,
+      schoolName: ed.schoolName ?? '',
+      address: ed.address ?? '',
+      courseProgram: ed.courseProgram ?? '',
+      yearStarted: ed.yearStarted || null,
+      yearGraduated: ed.yearGraduated || null,
+      isGraduate: ed.isGraduate ?? false,
+      honors: ed.honors ?? ''
+    };
+  }
+
+  // Not built yet
   openEditMovement(): void { }
   openEditTraining(): void { }
   openEditDisciplinary(): void { }
@@ -775,46 +1243,98 @@ export class EmployeeRecordsComponent implements OnInit {
     const f = this.form;
 
     switch (key) {
+      case 'profile': {
+        const e = this.employee;
+        const newNumber = String(f.employeeNumber).trim();
+
+        // One call: name, employee number and active status all go through the employee update
+        return this.updateEmployee(this.employeeBody({
+          employeeNumber: newNumber,
+          firstName: String(f.firstName).trim(),
+          middleName: this.nul(String(f.middleName || '').trim()),
+          lastName: String(f.lastName).trim(),
+          suffix: this.nul(String(f.suffix || '').trim()),
+          isActive: f.isActive ?? e.isActive
+        })).pipe(
+          // loadEmployee() reads this.employeeNumber, so point it at the new number
+          tap(() => { this.employeeNumber = newNumber; })
+        );
+      }
+
       case 'jobSummary': {
-        const calls: Observable<any>[] = [
-          this.updateEmployee(this.employeeBody({
-            dateHired: this.nul(f.dateHired),
-            startDateAgencyEmployment: this.nul(f.startDateAgencyEmployment),
-            startDateProbationaryEmployment: this.nul(f.startDateProbationaryEmployment),
-            startDateRegularEmployment: this.nul(f.startDateRegularEmployment)
-          }))
-        ];
+        const employeeCall = this.updateEmployee(this.employeeBody({
+          dateHired: this.nul(f.dateHired),
+          startDateAgencyEmployment: this.nul(f.startDateAgencyEmployment),
+          startDateProbationaryEmployment: this.nul(f.startDateProbationaryEmployment),
+          startDateRegularEmployment: this.nul(f.startDateRegularEmployment)
+        }));
+
         const a = this.currentAssignment;
-        if (a) {
-          calls.push(this.assignmentsService.updateEmployeeAssignments({ ...a, employmentStatus: f.employmentStatus,     movementType: f.movementType || a.movementType || MOVEMENT_TYPES, } as any));
-        }
-        return forkJoin(calls);
+        if (!a) { return employeeCall; }
+
+        // Step 1: get every id (creating new items). Step 2: save.
+        const ids: { [key: string]: Observable<any> } = {};
+        LOOKUP_FIELDS.forEach(item => ids[item.key] = this.resolveId(item, a));
+
+        return forkJoin(ids).pipe(
+          switchMap((resolved: any) => {
+            const body: any = {
+              ...a,
+              ...resolved,
+              employmentStatus: f.employmentStatus ?? a.employmentStatus,
+              // form value, else the saved one, else Hire
+              movementType: f.movementType ?? this.savedMovementType()
+            };
+
+            // read-only display fields the command does not take
+            ['employeeName', 'positionName', 'departmentName', 'branchName',
+             'regionName', 'divisionName', 'strategicGroupName'].forEach(k => delete body[k]);
+
+            // a missing property is safer than an explicit null for the server's JSON binder
+            Object.keys(body).forEach(k => {
+              if (body[k] === null || body[k] === undefined) { delete body[k]; }
+            });
+
+            return forkJoin([
+              employeeCall,
+              this.assignmentsService.updateEmployeeAssignments(body as any)
+            ]);
+          })
+        );
       }
 
       case 'compensation': {
         const c = this.compensation;
+
+        // numbers: '' -> 0, strings -> real numbers (the modal returns strings)
+        const money = (v: any) => this.num(v) ?? 0;
+
         const values = {
-          basicSalary: f.basicSalary,
-          currentDailyRate: f.currentDailyRate,
-          promotionalAllowance: f.promotionalAllowance,
-          incentiveAllowance: f.incentiveAllowance,
-          hazardPay: f.hazardPay,
-          regionGoverningWageRate: this.nul(f.regionGoverningWageRate),
-          incomeClassification: this.nul(f.incomeClassification),
+          basicSalary: money(f.basicSalary),
+          promotionalAllowance: money(f.promotionalAllowance),
+          incentiveAllowance: money(f.incentiveAllowance),
+          hazardPay: money(f.hazardPay),
+          regionGoverningWageRate: this.nul(f.regionGoverningWageRate)
+          // currentDailyRate and incomeClassification are not in the form,
+          // so they are left out. On update, ...c keeps their saved values.
         };
-      
+
+        // Has a record -> PUT (update)
         if (c) {
           return this.compensationsService.updateEmployeeCompensation({ ...c, ...values } as any);
         }
-      
+
+        // No record yet -> POST (create), needs the current assignment
         const assignment =
           this.employee.assignments?.find((a: any) => a.isCurrent) ??
           this.employee.assignments?.[0];
-      
+
         if (!assignment) {
-          throw new Error("This employee has no assignment yet. Add an assignment first.");
+          return throwError(() => ({
+            error: { message: 'This employee has no assignment yet. Add an assignment first.' }
+          }));
         }
-      
+
         return this.compensationsService.createEmployeeCompensation({
           employeeId: this.employee.id,
           assignmentId: assignment.id,
@@ -863,6 +1383,27 @@ export class EmployeeRecordsComponent implements OnInit {
         return g
           ? this.governmentIdsService.updateEmployeeGovernmentIds({ id: g.id, employeeId: this.employee.id, ...values } as any)
           : this.governmentIdsService.createEmployeeGovernmentIds({ employeeId: this.employee.id, ...values } as any);
+      }
+
+      case 'education': {
+        const level = Number(f.level);
+        const existing = this.educationOf(level);
+
+        const values = {
+          level,
+          schoolName: this.nul(f.schoolName),
+          address: this.nul(f.address),
+          courseProgram: this.nul(f.courseProgram),
+          yearStarted: this.num(f.yearStarted),
+          yearGraduated: this.num(f.yearGraduated),
+          isGraduate: f.isGraduate === true,
+          honors: this.nul(f.honors)
+        };
+
+        // Has a record -> PUT (update, needs id). No record yet -> POST (create, needs employeeId).
+        return existing
+          ? this.educationsService.updateEmployeeEducations({ id: existing.id, ...values } as any)
+          : this.educationsService.createEmployeeEducations({ employeeId: this.employee.id, ...values } as any);
       }
     }
     return null;
@@ -933,6 +1474,11 @@ export class EmployeeRecordsComponent implements OnInit {
     return list.find((x: any) => x.addressType === type) || null;
   }
 
+  private educationOf(level: number): any {
+    const list = (this.employee && this.employee.educations) || [];
+    return list.find((x: any) => x.level === level) || null;
+  }
+
   // "2024-05-01T00:00:00" -> "2024-05-01" for <input type="date">
   private dateInput(value?: string | null): string {
     return value ? value.substring(0, 10) : '';
@@ -941,6 +1487,11 @@ export class EmployeeRecordsComponent implements OnInit {
   // '' -> null so the API does not get empty strings
   private nul(value: any): any {
     return value === '' || value === undefined ? null : value;
+  }
+
+  // '' -> null, otherwise a real number (inputs give back strings)
+  private num(value: any): number | null {
+    return value === '' || value === null || value === undefined ? null : Number(value);
   }
 
   private findLabel(list: { value: number; label: string }[], value: number): string {
@@ -969,7 +1520,6 @@ export class EmployeeRecordsComponent implements OnInit {
     return iso ? formatDate(iso, format, 'en-US') : '';
   }
 
-  // Years between two dates, like "3.25"
   private tenureYears(start?: string | null, end?: string | null): string {
     if (!start) { return '0.00'; }
     const from = new Date(start).getTime();

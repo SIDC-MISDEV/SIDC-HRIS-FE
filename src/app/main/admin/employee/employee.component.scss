@@ -3,76 +3,119 @@
 @import '@core/scss/angular/libs/sweet-alerts.component.scss';
 @import '@core/scss/angular/libs/toastr.component.scss';
 
-.datatable-scroll {
-    width: auto !important;
-}
+$green: #4a7c1f;
+$green-tint: #f1f7ec;
+$red: #b3261e;
+$muted: #667062;
+$line: #e3e8df;
 
-.datatable-body-cell-label {
-    white-space: nowrap;
-    text-overflow: ellipsis;
+.datatable-scroll { width: auto !important; }
+
+// ---------- page ----------
+#employee-page {
+  .btn-primary {
+    background: $green !important;
+    border-color: $green !important;
+  }
+
+  .row-pending { box-shadow: inset 3px 0 0 $green; }
+
+  // preview banner
+  .preview-banner {
+    margin: 0 1rem 1rem;
+    border: 1px solid $line;
+    border-left: 4px solid $green;
+    border-radius: 10px;
     overflow: hidden;
-}
+  }
 
-.truncate {
-    &-name {
-        width: 153px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-}
-
-.custom-hr.hide {
-    opacity: 0;
-    margin-bottom: 0;
-}
-
-.filter-head {
-    cursor: pointer;
-    border: none;
-    background-color: #24695c;
+  .preview-banner__top {
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    padding: 0;
-    color: white;
-    font-weight: bold;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1rem;
+    background: $green-tint;
+  }
+
+  .preview-banner__icon { color: $green; }
+
+  .preview-banner__title {
+    flex: 1;
+    h6 { margin: 0; }
+    p { margin: 0; font-size: 13px; color: $muted; }
+  }
+
+  .preview-banner__actions { display: flex; gap: 0.5rem; }
+
+  .preview-banner__section {
+    padding: 0.75rem 1rem;
+    border-top: 1px solid $line;
+  }
+
+  .preview-banner__section-title { font-weight: 600; small { color: $muted; } }
+
+  .preview-banner__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .preview-banner__chip {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: $green-tint;
+    color: $green;
+  }
+
+  .preview-banner__list { margin: 0; padding-left: 1.2rem; max-height: 140px; overflow-y: auto; }
+
+  .preview-banner__section--warning { background: #fff8e6; color: #8a5a00; }
+  .preview-banner__section--error { background: #fdecea; color: $red; }
 }
 
+// ---------- modal (global, since it renders outside the page) ----------
+.bulk-modal {
+  .bulk-modal__header,
+  .bulk-modal__footer { padding: 1rem 1.5rem; background: #f6f8f4; }
 
-
-#employee-page {
-    .filter-head {
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-    }
-  
-    .custom-hr {
-      margin: 0.75rem 0 0;
-      transition: opacity 0.2s ease;
-  
-      &.hide {
-        opacity: 0;
-      }
-    }
+  .bulk-modal__header {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    h5 { margin: 0; }
+    p { margin: 0; font-size: 13px; color: $muted; }
   }
-  
-  .upload-dropzone {
-    border: 2px dashed #d8d6de;
-    border-radius: 0.5rem;
+
+  .bulk-modal__header-icon,
+  .bulk-modal__dropzone-icon { color: $green; }
+
+  .bulk-modal__header-text { flex: 1; }
+  .bulk-modal__close { border: 0; background: none; font-size: 1.6rem; }
+
+  .bulk-modal__body { padding: 1.5rem; }
+
+  .bulk-modal__dropzone {
     padding: 2rem 1rem;
     text-align: center;
     cursor: pointer;
-    color: #6e6b7b;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
-  
-    &:hover {
-      border-color: #7367f0;
-      background-color: rgba(115, 103, 240, 0.05);
-      color: #7367f0;
-    }
+    border: 2px dashed $line;
+    border-radius: 12px;
+
+    &:hover,
+    &.has-file { border-color: $green; background: $green-tint; }
   }
+
+  .bulk-modal__errors {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    color: $red;
+    background: #fdecea;
+    border-radius: 6px;
+  }
+
+  .bulk-modal__template {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1rem;
+  }
+
+  .bulk-modal__footer { display: flex; justify-content: flex-end; }
+}

@@ -1,77 +1,44 @@
 @import './icons.scss';
-/* =========================================================
-   1. DESIGN TOKENS
-   Change these first: most of the look comes from here.
-   ========================================================= */
-// brand
+
 $green: #4a7c1f;
 $green-dark: #2e5d10;
-$green-light: #d9f7c6;
-$green-tint: #f1f7ec;       // hover / zebra / active backgrounds
-$pdf-green: #9fd48a;
-$blue-light: #d6eefc;
-$blue-dark: #1b4f72;
+$green-tint: #f1f7ec;
 $red: #b3261e;
 $red-light: #fde0de;
-$orange: #f28c4e;
-
-// neutrals
 $text: #1d2419;
 $muted: #667062;
-$muted-light: #9aa396;
-$line: #e3e8df;             // card and table borders
-$line-soft: #eef1ec;        // inner dividers
-$head-bg: #f6f8f4;
-$bg: #f6f8f4;
-$surface: #ffffff;
+$line: #e3e8df;
+$line-soft: #eef1ec;
+$shadow: 0 1px 3px rgba(20, 30, 15, 0.08);
+$shadow-lg: 0 8px 24px rgba(20, 30, 15, 0.25);
+$font: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
 
-// shape
-$radius: 12px;
-$radius-sm: 8px;
-$shadow-sm: 0 1px 2px rgba(20, 30, 15, 0.04), 0 1px 3px rgba(20, 30, 15, 0.06);
-$shadow-md: 0 4px 14px rgba(20, 30, 15, 0.09);
-$shadow-lg: 0 16px 40px rgba(20, 30, 15, 0.28);
 
-// layout
-$sticky-top: 12px;          // raise this if your app has a fixed top bar
-$table-head-h: 38px;        // used by the Movement table's two sticky header rows
-$edit-right: 8px;           // position of the pencil icon inside cards
-$edit-bottom: 6px;
+/* =============================================================================
+   1. PAGE LAYOUT
+   ========================================================================== */
 
-// layers
-$z-expanded: 2000;
-$z-modal: 3000;
-
-// @import 'icons';
-
-/* =========================================================
-   2. MIXINS
-   ========================================================= */
-@mixin focus-ring {
-  outline: 2px solid $green;
-  outline-offset: 2px;
-}
-
-@mixin thin-scrollbar {
-  &::-webkit-scrollbar { width: 10px; height: 10px; }
-  &::-webkit-scrollbar-thumb { background: #c9cfc5; border-radius: 6px; border: 2px solid transparent; background-clip: content-box; }
-  &::-webkit-scrollbar-track { background: transparent; }
-}
-
-/* =========================================================
-   3. BASE / PAGE LAYOUT
-   ========================================================= */
-:host { display: block; }
+// :host {
+//   display: block;
+// }
 
 .overview-page {
   display: flex;
   align-items: flex-start;
   gap: 20px;
   padding: 16px;
-  background: $bg;
-  font-family: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
   color: $text;
-  -webkit-font-smoothing: antialiased;
+  font-family: $font;
+}
+
+.left-col {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 16px;
+  width: 224px;
 }
 
 .right-col {
@@ -80,891 +47,887 @@ $z-modal: 3000;
 }
 
 .state-msg {
+  display: flex;
   flex: 1;
-  display: grid;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
   min-height: 200px;
-  margin: 0;
   padding: 24px;
-  background: $surface;
+  background: #fff;
   border: 1px solid $line;
-  border-radius: $radius;
-  box-shadow: $shadow-sm;
-  font-size: 14px;
+  border-radius: 12px;
   color: $muted;
+}
 
-  &.error { color: $red; background: lighten($red-light, 4%); border-color: $red-light; }
+.state-msg.error {
+  background: $red-light;
+  color: $red;
 }
 
 .empty-note {
-  margin: 0;
   padding: 20px;
   font-size: 13px;
-  color: $muted;
   text-align: center;
+  color: $muted;
 }
 
-/* =========================================================
-   4. SHARED COMPONENTS
-   ========================================================= */
-.card {
+
+/* =============================================================================
+   2. SEARCH BAR
+   ========================================================================== */
+
+.record-search {
   position: relative;
-  background: $surface;
-  border: 1px solid $line;
-  border-radius: $radius;
-  box-shadow: $shadow-sm;
+  z-index: 20;
+  max-width: 895px;
+  margin: 16px auto 0;
+  padding: 0 16px;
+  color: $text;
+  font-family: $font;
 }
 
-.card-title {
+.search-bar {
   display: flex;
   align-items: center;
   gap: 10px;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 14px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 12px;
+  box-shadow: $shadow;
+}
+
+.search-bar:focus-within {
+  border-color: $green;
+  box-shadow: 0 0 0 3px rgba(74, 124, 31, 0.18);
+}
+
+.search-icon {
+  flex-shrink: 0;
+  color: $muted;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-family: inherit;
+  font-size: 14px;
+  color: $text;
+}
+
+.search-input::placeholder {
+  color: $muted;
+}
+
+.search-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: $muted;
+  cursor: pointer;
+}
+
+.search-clear:hover {
+  background: $green-tint;
+  color: $green;
+}
+
+.search-clear:focus-visible {
+  outline: 2px solid $green;
+}
+
+.search-results {
+  position: absolute;
+  top: 50px;
+  left: 16px;
+  right: 16px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 12px;
+  box-shadow: $shadow-lg;
+}
+
+.search-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.search-result.active {
+  background: $green-tint;
+}
+
+.result-name {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.result-info {
+  font-size: 12.5px;
+  color: $muted;
+}
+
+.search-note {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: $muted;
+}
+
+.search-note.error {
+  color: $red;
+}
+
+
+/* =============================================================================
+   3. CARDS
+   ========================================================================== */
+
+.card {
+  position: relative;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 12px;
+  box-shadow: $shadow;
+}
+
+.card-title {
   margin: 0 0 20px;
+  padding-left: 10px;
+  border-left: 4px solid $green;
   font-size: 18px;
   font-weight: 600;
-  letter-spacing: 0.01em;
-  color: $text;
+}
 
-  // small green accent bar before the title
-  &::before {
-    content: '';
-    width: 4px;
-    height: 18px;
-    border-radius: 2px;
-    background: $green;
-  }
-
-  // table cards: centred title with a short underline instead
-  &.centered {
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 18px;
-    text-align: center;
-
-    &::before { display: none; }
-    &::after {
-      content: '';
-      width: 44px;
-      height: 3px;
-      border-radius: 2px;
-      background: $green;
-    }
-  }
+.card-title.centered {
+  padding-left: 0;
+  border-left: 0;
+  text-align: center;
 }
 
 .info-grid {
   display: grid;
+  grid-template-columns: 1fr;
   column-gap: 28px;
-  row-gap: 4px;
+}
 
-  &.two-col { grid-template-columns: 1fr 1fr; }
-  &.one-col { grid-template-columns: 1fr; }
+.info-grid.two-col {
+  grid-template-columns: 1fr 1fr;
 }
 
 .info-item {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  min-width: 0;
   padding: 10px 0;
   border-bottom: 1px solid $line-soft;
+}
 
-  .label { font-size: 12px; font-weight: 500; color: $muted; letter-spacing: 0.01em; }
-  .value { font-size: 14.5px; font-weight: 500; color: $text; overflow-wrap: anywhere; }
+.info-item.full {
+  grid-column: 1 / -1;
+}
+
+.label {
+  font-size: 12px;
+  color: $muted;
+}
+
+.value {
+  font-size: 14.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .edit-btn {
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: $radius-sm;
-  background: transparent;
-  color: $muted-light;
-  cursor: pointer;
-  padding: 6px;
-  transition: color 0.15s, background 0.15s;
-
-  &:hover { color: $green; background: $green-tint; }
-  &:focus-visible { @include focus-ring; }
-
-  &.card-edit { position: absolute; right: $edit-right; bottom: $edit-bottom; }
-}
-
-/* =========================================================
-   5. LEFT COLUMN (profile + side nav)
-   ========================================================= */
-.left-col {
-  position: sticky;
-  top: $sticky-top;
-  align-self: flex-start;
-  width: 224px;
-  flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: $muted;
+  cursor: pointer;
 }
+
+.edit-btn:hover {
+  background: $green-tint;
+  color: $green;
+}
+
+.card-edit {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+}
+
+
+/* =============================================================================
+   4. PROFILE CARD
+   ========================================================================== */
 
 .profile-card {
-  overflow: hidden;
-  padding: 0 16px 22px;
+  padding: 20px 16px 22px;
+  background: #fff linear-gradient(135deg, $green-dark, $green) no-repeat;
+  background-size: 100% 76px;
   text-align: center;
-
-  // green banner behind the avatar
-  &::before {
-    content: '';
-    display: block;
-    height: 76px;
-    margin: 0 -16px;
-    background: linear-gradient(135deg, $green-dark 0%, $green 55%, lighten($green, 14%) 100%);
-  }
-
-  .avatar-wrap {
-    position: relative;
-    z-index: 1;
-    width: 120px;
-    margin: -56px auto 14px;
-  }
-  .avatar {
-    display: block;
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    object-fit: cover;
-    background: #dfe4db;
-    border: 4px solid $surface;
-    box-shadow: $shadow-md;
-  }
-  .avatar-edit {
-    position: absolute;
-    right: 0;
-    bottom: 2px;
-    padding: 6px;
-    background: $surface;
-    border-radius: 50%;
-    box-shadow: $shadow-sm;
-    color: $muted;
-  }
-
-  .emp-name { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.25; }
-  .emp-no   { margin: 4px 0 14px; font-size: 12.5px; color: $muted; letter-spacing: 0.02em; }
-
-  // status pills
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 3px 6px;
-    padding: 4px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-
-    &::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    &.badge-active    { background: $green-light; color: $green-dark; }
-    &.badge-separated { background: $red-light;   color: $red; }
-    &.badge-member    { background: $blue-light;  color: $blue-dark; }
-  }
 }
+
+.avatar-wrap {
+  position: relative;
+  width: 120px;
+  margin: 0 auto 14px;
+}
+
+.avatar {
+  display: block;
+  width: 120px;
+  height: 120px;
+  background: #dfe4db;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-wrap .avatar-edit {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.emp-name {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.emp-no {
+  margin: 4px 0 14px;
+  font-size: 12.5px;
+  color: $muted;
+}
+
+.badge {
+  display: inline-block;
+  margin: 0 3px 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-active {
+  background: #d9f7c6;
+  color: $green-dark;
+}
+
+.badge-separated {
+  background: $red-light;
+  color: $red;
+}
+
+.badge-member {
+  background: #d6eefc;
+  color: #1b4f72;
+}
+
+
+/* =============================================================================
+   5. SIDE NAVIGATION
+   ========================================================================== */
 
 .side-nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 10px;
-
-  .nav-item {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: $radius-sm;
-    background: transparent;
-    color: $muted;
-    font: inherit;
-    font-size: 14px;
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-
-    &:hover { background: $green-tint; color: $text; }
-    &:focus-visible { @include focus-ring; outline-offset: 1px; }
-
-    &.active {
-      background: $green-tint;
-      color: $green-dark;
-      font-weight: 600;
-
-      // accent bar on the left edge
-      &::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 8px;
-        bottom: 8px;
-        width: 3px;
-        border-radius: 0 3px 3px 0;
-        background: $green;
-      }
-    }
-  }
-
-  .nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
 }
 
-/* =========================================================
-   6. TAB: OVERVIEW
-   ========================================================= */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: $muted;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  background: $green-tint;
+  color: $text;
+}
+
+.nav-item.active {
+  background: $green-tint;
+  box-shadow: inset 3px 0 0 $green;
+  font-weight: 600;
+  color: $green-dark;
+}
+
+.side-nav .nav-icon {
+  width: 18px;
+  height: 18px;
+}
+
+
+/* =============================================================================
+   6. OVERVIEW
+   ========================================================================== */
+
 .cards-row {
   display: flex;
   gap: 16px;
-  align-items: stretch;
 }
 
-.job-summary { flex: 2.2; padding: 24px 28px 44px; }
-.rank-comp   { flex: 1;   padding: 24px 28px 44px; }
+.job-summary {
+  flex: 2.2;
+  padding: 24px 28px 44px;
+}
+
+.rank-comp {
+  flex: 1;
+  padding: 24px 28px 44px;
+}
 
 .action-row {
   display: flex;
-  gap: 16px;
   justify-content: center;
+  gap: 16px;
   margin-top: 24px;
 }
 
 .action-card {
-  flex: 1;
-  max-width: 260px;
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 14px;
-  padding: 18px 18px;
+  max-width: 260px;
+  padding: 18px;
+  background: #fff;
   border: 1px solid $line;
   border-top: 3px solid $green;
-  border-radius: $radius;
-  background: $surface;
-  box-shadow: $shadow-sm;
+  border-radius: 12px;
+  box-shadow: $shadow;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.18s, box-shadow 0.18s;
-
-  &:hover { transform: translateY(-3px); box-shadow: $shadow-md; }
-  &:focus-visible { @include focus-ring; }
-
-  .action-icon {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: linear-gradient(135deg, lighten($green, 8%), $green-dark);
-    color: #fff;
-    box-shadow: 0 2px 6px rgba($green, 0.35);
-  }
-  .action-text { font-size: 14.5px; font-weight: 600; color: $green-dark; line-height: 1.25; }
 }
 
-/* =========================================================
-   7. TAB: PERSONAL INFORMATION
-   ========================================================= */
+.action-card:hover {
+  box-shadow: 0 4px 14px rgba(20, 30, 15, 0.15);
+}
+
+.action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: $green;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.action-text {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: $green-dark;
+}
+
+
+/* =============================================================================
+   7. PERSONAL INFORMATION
+   ========================================================================== */
+
 .personal-section {
   display: flex;
   flex-direction: column;
   gap: 16px;
-
-  // all cards share the same padding (extra bottom room for the edit button)
-  .card { padding: 24px 24px 46px; }
-
-  .personal-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-    align-items: stretch;
-  }
-
-  // Personal Details: Sex/Birthday and Civil Status/Age sit side by side,
-  // everything else spans the full card width
-  .info-grid.two-col .info-item.full { grid-column: 1 / -1; }
-
-  // Government Membership: 5 columns across the full width
-  .gov-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    column-gap: 20px;
-    row-gap: 4px;
-  }
 }
 
-/* =========================================================
-   8. SHARED: DATA CARDS + TABLES
-   (Education, Movement, Training, Disciplinary)
-   ========================================================= */
+.personal-section .card {
+  padding: 24px 24px 46px;
+}
+
+.personal-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+}
+
+.gov-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  column-gap: 20px;
+}
+
+
+/* =============================================================================
+   8. TABLES (EDUCATION, MOVEMENT, TRAINING, DISCIPLINARY)
+   ========================================================================== */
+
 .data-card {
-  padding: 26px 26px 30px;
+  padding: 26px;
 }
 
-// scrollable table area with sticky headers
 .scroll-area {
   max-height: 480px;
   overflow: auto;
   border: 1px solid $line;
-  border-radius: $radius-sm;
-  @include thin-scrollbar;
+  border-radius: 8px;
+}
+
+.education-card {
+  padding-bottom: 64px;
+}
+
+.scroll-area.tall {
+  max-height: none;
+  overflow: visible;
 }
 
 .data-table {
   width: 100%;
-  border-collapse: separate;   // keeps borders visible on sticky headers
+  border-collapse: separate;
   border-spacing: 0;
   font-size: 13px;
   text-align: center;
 
-  &.fixed { table-layout: fixed; }
-  &.wide  { min-width: 1000px; }
-
-  th, td {
+  th,
+  td {
     padding: 11px 12px;
-    vertical-align: middle;
     border-right: 1px solid $line-soft;
     border-bottom: 1px solid $line-soft;
-
-    &:last-child { border-right: 0; }
   }
 
-  // header rows: fixed height so the 2nd sticky row can sit right below the 1st
+  th:last-child,
+  td:last-child {
+    border-right: 0;
+  }
+
   thead th {
     position: sticky;
     top: 0;
-    z-index: 1;
     box-sizing: border-box;
-    height: $table-head-h;
-    padding: 8px 12px;
-    background: $head-bg;
-    border-bottom: 1px solid $line;
-    font-size: 11.5px;
+    height: 38px;
+    background: #f6f8f4;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: $muted;
   }
-  thead tr:nth-child(2) th { top: $table-head-h; }
 
-  th.group { border-bottom: 1px solid $line; color: $text; }
-  th.sub   { text-transform: none; letter-spacing: 0.02em; font-size: 12px; font-weight: 500; }
-
-  tbody {
-    tr:last-child td { border-bottom: 0; }
-    tr:nth-child(even) td { background: #fafbf9; }
-    tr:hover td { background: $green-tint; }
+  thead tr:nth-child(2) th {
+    top: 38px;
   }
 
-  td { height: 44px; color: $text; line-height: 1.4; }
-  td.strong { font-weight: 600; }
-
-  // "No records found." rows
-  td[colspan] { padding: 32px 12px; color: $muted; font-style: italic; }
-
-  // long-text columns read better left-aligned
-  &#tbl-training {
-    th:first-child, td:first-child { text-align: left; }
+  tbody tr:nth-child(even) td {
+    background: #fafbf9;
   }
-  &#tbl-disciplinary {
-    th:nth-child(3), td:nth-child(3) { text-align: left; }
+
+  tbody tr:hover td {
+    background: $green-tint;
+  }
+
+  td.strong {
+    font-weight: 600;
+  }
+
+  td[colspan] {
+    padding: 32px 12px;
+    font-style: italic;
+    color: $muted;
   }
 }
 
-/* ---------- table toolbar (Expand / Download / Print) ---------- */
+.data-table.fixed {
+  table-layout: fixed;
+}
+
+.data-table.wide {
+  min-width: 1000px;
+}
+
+#tbl-training th:first-child,
+#tbl-training td:first-child,
+#tbl-disciplinary th:nth-child(3),
+#tbl-disciplinary td:nth-child(3) {
+  text-align: left;
+}
+
+
+/* =============================================================================
+   9. TABLE MENU (EXPAND, DOWNLOAD, PRINT)
+   ========================================================================== */
+
 .tbl-menu {
   position: absolute;
   top: 14px;
   right: 16px;
   z-index: 5;
-
-  .menu-btn {
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: $radius-sm;
-    background: transparent;
-    color: $muted-light;
-    cursor: pointer;
-    padding: 6px;
-    transition: color 0.15s, background 0.15s;
-
-    &:hover,
-    &[aria-expanded='true'] { color: $green; background: $green-tint; }
-    &:focus-visible { @include focus-ring; }
-  }
-
-  .menu-list {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    min-width: 140px;
-    margin: 6px 0 0;
-    padding: 4px;
-    list-style: none;
-    background: $surface;
-    border: 1px solid $line;
-    border-radius: $radius-sm;
-    box-shadow: $shadow-md;
-
-    button {
-      display: block;
-      width: 100%;
-      padding: 9px 12px;
-      border: 0;
-      border-radius: 6px;
-      background: transparent;
-      font: inherit;
-      font-size: 13.5px;
-      text-align: left;
-      color: $text;
-      cursor: pointer;
-
-      &:hover { background: $green-tint; color: $green-dark; }
-      &:focus-visible { @include focus-ring; outline-offset: -2px; }
-    }
-  }
 }
 
-/* ---------- expanded view ---------- */
+.menu-btn {
+  padding: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: $muted;
+  cursor: pointer;
+}
+
+.menu-btn:hover {
+  background: $green-tint;
+  color: $green;
+}
+
+.menu-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  min-width: 140px;
+  margin: 6px 0 0;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 8px;
+  box-shadow: $shadow-lg;
+  list-style: none;
+}
+
+.menu-list button {
+  width: 100%;
+  padding: 9px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-list button:hover {
+  background: $green-tint;
+  color: $green-dark;
+}
+
 .data-card.expanded {
   position: fixed;
-  inset: 16px;
-  z-index: $z-expanded;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 2000;
   display: flex;
   flex-direction: column;
-  // the huge spread dims everything behind the card
-  box-shadow: 0 0 0 100vmax rgba(15, 22, 12, 0.5), $shadow-lg;
-
-  .scroll-area {
-    flex: 1;
-    max-height: none;
-  }
+  box-shadow: 0 0 0 9999px rgba(15, 22, 12, 0.5);
 }
 
-// browser fullscreen (if you use requestFullscreen for Expand)
-.data-card.expanded:fullscreen {
-  inset: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-.data-card.expanded:-webkit-full-screen {
-  inset: 0;
-  border-radius: 0;
-  box-shadow: none;
+.data-card.expanded .scroll-area {
+  flex: 1;
+  max-height: none;
 }
 
-/* =========================================================
-   9. TAB: PERFORMANCE RECORDS
-   ========================================================= */
+
+/* =============================================================================
+   10. PERFORMANCE RECORDS
+   ========================================================================== */
+
 .performance-section {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-// PDF cards (horizontal scroll)
 .pdf-row {
   display: flex;
   gap: 16px;
   padding: 6px 4px 16px;
   overflow-x: auto;
-  @include thin-scrollbar;
 }
 
 .pdf-card {
   position: relative;
-  flex: 0 0 140px;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 140px;
   height: 156px;
-  display: grid;
-  place-items: center;
   padding: 16px 12px;
+  background: #fff;
   border: 1px solid $line;
-  border-radius: $radius-sm;
-  background: $surface;
-  box-shadow: $shadow-sm;
+  border-radius: 8px;
   font: inherit;
   font-size: 13.5px;
-  line-height: 1.55;
-  letter-spacing: 0.02em;
-  color: $text;
   text-align: center;
   cursor: pointer;
-  transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
-
-  &:hover:not(:disabled) {
-    transform: translateY(-3px);
-    border-color: $green;
-    box-shadow: $shadow-md;
-  }
-  &:focus-visible { @include focus-ring; }
-
-  // no PDF attached yet: stays visible but muted and not clickable
-  &:disabled { cursor: default; opacity: 0.6; }
-
-  .pdf-badge {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    padding: 3px 7px;
-    border-radius: 4px;
-    background: $pdf-green;
-    color: $green-dark;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    line-height: 1;
-  }
 }
 
-// line chart
-.chart-wrap { width: 100%; overflow-x: auto; @include thin-scrollbar; }
+.pdf-card:hover {
+  border-color: $green;
+}
+
+.pdf-card:disabled {
+  border-color: $line;
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pdf-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 7px;
+  background: #9fd48a;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: $green-dark;
+}
+
+.chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
 
 .rating-chart {
   display: block;
   width: 100%;
   min-width: 640px;
   height: auto;
-  font-family: inherit;
 
-  .grid   { stroke: $line-soft; stroke-width: 1; }
-  .tick   { font-size: 11px; fill: $muted; }
-  .line   { fill: none; stroke: $orange; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-  .dot    { fill: $orange; stroke: $surface; stroke-width: 2; }
-  .val    { font-size: 12px; font-weight: 600; fill: $text; }
-  .xlabel { font-size: 10.5px; fill: $muted; }
+  .grid {
+    stroke: $line-soft;
+  }
+
+  .tick {
+    font-size: 11px;
+    fill: $muted;
+  }
+
+  .line {
+    fill: none;
+    stroke: #f28c4e;
+    stroke-width: 3;
+  }
+
+  .dot {
+    fill: #f28c4e;
+    stroke: #fff;
+    stroke-width: 2;
+  }
+
+  .val {
+    font-size: 12px;
+    font-weight: 600;
+    fill: $text;
+  }
+
+  .xlabel {
+    font-size: 10.5px;
+    fill: $muted;
+  }
 }
 
-// /* =========================================================
-//    10. EDIT MODAL
-//    Class names are prefixed with `emp-` on purpose: plain names such as
-//    .modal, .modal-backdrop and .btn collide with the global theme CSS.
-//    ========================================================= */
-// .emp-modal-backdrop {
-//   position: fixed;
-//   top: 0;
-//   right: 0;
-//   bottom: 0;
-//   left: 0;
-//   z-index: $z-modal;
-//   display: flex;
-//   align-items: center;
-//   justify-content: center;
-//   padding: 16px;
-//   background: rgba(15, 22, 12, 0.5);
-//   font-family: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
-//   color: $text;
-// }
 
-// .emp-modal {
-//   // explicit resets in case a global rule still reaches this element
-//   position: relative;
-//   top: auto;
-//   left: auto;
-//   margin: 0;
-//   transform: none;
+/* =============================================================================
+   11. EDIT MODAL
+   ========================================================================== */
 
-//   display: flex;
-//   flex-direction: column;
-//   width: 100%;
-//   max-width: 660px;
-//   max-height: calc(100vh - 32px);
-//   background: $surface;
-//   border-radius: 14px;
-//   box-shadow: $shadow-lg;
-//   color: $text;
-//   overflow: hidden;
-
-//   &__head {
-//     display: flex;
-//     align-items: center;
-//     justify-content: space-between;
-//     padding: 18px 26px;
-//     border-bottom: 1px solid $line;
-//     background: $head-bg;
-
-//     h3 { margin: 0; font-size: 18px; font-weight: 600; }
-//   }
-
-//   &__close {
-//     display: grid;
-//     place-items: center;
-//     width: 32px;
-//     height: 32px;
-//     border: 0;
-//     border-radius: 50%;
-//     background: transparent;
-//     font-size: 24px;
-//     line-height: 1;
-//     color: $muted;
-//     cursor: pointer;
-
-//     &:hover { background: $line; color: $text; }
-//     &:focus-visible { @include focus-ring; }
-//   }
-
-//   &__body {
-//     padding: 22px 26px;
-//     overflow-y: auto;
-//     @include thin-scrollbar;
-//   }
-
-//   &__foot {
-//     display: flex;
-//     align-items: center;
-//     justify-content: flex-end;
-//     gap: 10px;
-//     padding: 14px 26px;
-//     border-top: 1px solid $line;
-//     background: $head-bg;
-//   }
-// }
-
-// .emp-form-grid {
-//   display: grid;
-//   gap: 16px 20px;
-
-//   &.two { grid-template-columns: 1fr 1fr; }
-// }
-
-// .emp-field {
-//   display: flex;
-//   flex-direction: column;
-//   gap: 5px;
-//   min-width: 0;
-
-//   > span { font-size: 12px; font-weight: 500; color: $muted; }
-//   &.full { grid-column: 1 / -1; }
-
-//   input,
-//   select {
-//     width: 100%;
-//     padding: 9px 12px;
-//     border: 1px solid $line;
-//     border-radius: $radius-sm;
-//     background: $surface;
-//     font: inherit;
-//     font-size: 14px;
-//     color: $text;
-//     transition: border-color 0.15s, box-shadow 0.15s;
-
-//     &:hover { border-color: darken($line, 10%); }
-//     &:focus {
-//       outline: none;
-//       border-color: $green;
-//       box-shadow: 0 0 0 3px rgba($green, 0.18);
-//     }
-//     &.ng-invalid.ng-touched { border-color: $red; box-shadow: 0 0 0 3px rgba($red, 0.12); }
-//   }
-// }
-
-// .emp-form-section-title {
-//   grid-column: 1 / -1;
-//   margin: 10px 0 0;
-//   padding-bottom: 6px;
-//   border-bottom: 1px solid $line-soft;
-//   font-size: 13px;
-//   font-weight: 600;
-//   letter-spacing: 0.04em;
-//   text-transform: uppercase;
-//   color: $green-dark;
-// }
-
-// .emp-form-hint {
-//   grid-column: 1 / -1;
-//   margin: 0;
-//   font-size: 12.5px;
-//   color: $muted;
-// }
-
-// .emp-form-error {
-//   margin-right: auto;
-//   font-size: 13px;
-//   color: $red;
-// }
-
-// .emp-btn {
-//   padding: 9px 20px;
-//   border: 1px solid transparent;
-//   border-radius: $radius-sm;
-//   font: inherit;
-//   font-size: 14px;
-//   font-weight: 500;
-//   cursor: pointer;
-//   transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
-
-//   &:disabled { opacity: 0.55; cursor: not-allowed; }
-//   &:focus-visible { @include focus-ring; }
-
-//   &--primary {
-//     background: $green;
-//     color: #fff;
-//     box-shadow: 0 1px 2px rgba($green, 0.4);
-//     &:hover:not(:disabled) { background: darken($green, 6%); }
-//   }
-//   &--secondary {
-//     background: $surface;
-//     border-color: $line;
-//     color: $text;
-//     &:hover:not(:disabled) { background: $head-bg; border-color: darken($line, 8%); }
-//   }
-// }
-
-
-// Paste into employee-records.component.scss
 .modal-backdrop {
   position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3000;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  background: rgba(0, 0, 0, 0.45);
 }
 
 .modal-box {
-  background: #fff;
-  border-radius: 8px;
-  width: min(720px, 94vw);
-  max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  width: 94%;
+  max-width: 720px;
+  max-height: 90vh;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: $shadow-lg;
+}
 
-  .modal-title {
-    margin: 0;
-    padding: 16px 20px;
-    border-bottom: 1px solid #e5e5e5;
-    font-size: 18px;
+.modal-title {
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid $line;
+  font-size: 18px;
+}
+
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+}
+
+.form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  label {
+    font-size: 12px;
+    color: $muted;
   }
 
-  .modal-body {
-    padding: 20px;
-    overflow-y: auto;
+  input,
+  select {
+    padding: 8px 10px;
+    border: 1px solid $line;
+    border-radius: 6px;
+    font-size: 14px;
   }
 
-  .modal-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px 18px;
-  }
-
-  .form-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-
-    &.full { grid-column: 1 / -1; }
-
-    label { font-size: 12px; color: #666; }
-
-    input, select {
-      padding: 8px 10px;
-      border: 1px solid #bbb;
-      border-radius: 4px;
-      font-size: 14px;
-
-      &:focus { outline: 2px solid #4a90d9; border-color: transparent; }
-    }
-  }
-
-  .modal-error { color: #c0392b; margin: 14px 0 0; font-size: 13px; }
-
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 14px 20px;
-    border-top: 1px solid #e5e5e5;
-
-    button {
-      padding: 8px 18px;
-      border-radius: 4px;
-      border: 1px solid #bbb;
-      background: #fff;
-      cursor: pointer;
-
-      &:disabled { opacity: 0.6; cursor: default; }
-    }
-
-    .btn-save { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  input:focus,
+  select:focus {
+    border-color: $green;
+    box-shadow: 0 0 0 3px rgba(74, 124, 31, 0.18);
+    outline: none;
   }
 }
 
-@media (max-width: 600px) {
-  .modal-box .modal-grid { grid-template-columns: 1fr; }
+.form-item.full {
+  grid-column: 1 / -1;
 }
 
-/* =========================================================
-   11. RESPONSIVE
-   ========================================================= */
+.modal-error {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: $red;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid $line;
+
+  button {
+    padding: 8px 18px;
+    background: #fff;
+    border: 1px solid $line;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .btn-save {
+    background: $green;
+    border-color: $green;
+    color: #fff;
+  }
+}
+
+
+/* =============================================================================
+   12. RESPONSIVE
+   ========================================================================== */
+
 @media (max-width: 1100px) {
-  .personal-section {
-    .personal-row { grid-template-columns: 1fr 1fr; }
-    .gov-grid     { grid-template-columns: repeat(3, 1fr); }
+  .personal-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .gov-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
 @media (max-width: 900px) {
-  .overview-page,
-  .cards-row,
-  .action-row { flex-direction: column; }
-
-  .overview-page { align-items: stretch; }
-
-  // sidebar becomes a block on top; the nav turns into a scrolling tab row
-  .left-col { position: static; width: 100%; }
-
-  .side-nav {
+  .overview-page {
     flex-direction: column;
-    overflow-x: visible;
-    @include thin-scrollbar;
-
-    .nav-item {
-      width: auto;
-      flex-shrink: 0;
-      white-space: nowrap;
-
-      &.active::before { top: auto; bottom: 0; left: 10px; right: 10px; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
-    }
+    align-items: stretch;
   }
 
-  .action-card { max-width: none; width: 100%; }
+  .cards-row,
+  .action-row {
+    flex-direction: column;
+  }
 
-  // stack the Overview grids only; Personal Details keeps its 2 columns
-  .job-summary .info-grid.two-col { grid-template-columns: 1fr; }
+  .left-col {
+    position: static;
+    width: 100%;
+  }
+
+  .action-card {
+    width: 100%;
+    max-width: none;
+  }
+
+  .job-summary .info-grid.two-col {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 700px) {
-  .personal-section {
-    .personal-row { grid-template-columns: 1fr; }
-    .gov-grid     { grid-template-columns: 1fr 1fr; }
+  .personal-row {
+    grid-template-columns: 1fr;
+  }
+
+  .gov-grid {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
 @media (max-width: 600px) {
-  .emp-form-grid.two { grid-template-columns: 1fr; }
-  .data-card { padding: 22px 16px 24px; }
-}
+  .modal-grid {
+    grid-template-columns: 1fr;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .action-card,
-  .pdf-card,
-  .nav-item,
-  .edit-btn { transition: none; }
-
-  .action-card:hover,
-  .pdf-card:hover:not(:disabled) { transform: none; }
+  .data-card {
+    padding: 22px 16px 24px;
+  }
 }

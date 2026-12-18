@@ -27,8 +27,9 @@ import { ApiInterceptor } from './common/interceptor/api-interceptor';
 import { SweetAlert2Module } from '@sweetalert2/ngx-sweetalert2';
 import { CountriesService } from './common/services/countries.service';
 
-import { BASE_PATH as EMPLOYEES_INFORMATION_PATH, EmployeeAddressesService, EmployeeAssignmentsService, EmployeeCompensationsService, EmployeeEmergencyContactsService, EmployeeGovernmentIdsService, EmployeesService } from './api/sidc-hris-services/employees-information-api';
+import { BASE_PATH as EMPLOYEES_INFORMATION_PATH, EmployeeAddressesService, EmployeeAssignmentsService, EmployeeCompensationsService, EmployeeEducationsService, EmployeeEmergencyContactsService, EmployeeGovernmentIdsService, EmployeesService } from './api/sidc-hris-services/employees-information-api';
 import { BASE_PATH as EMPLOYEES_DEVELOPMENT_RECORDS_PATH, DisciplinaryActionsService, EmployeeDisciplinaryCasesService, EmployeePerformanceEvaluationsService, EmployeeTrainingParticipantsService } from './api/sidc-hris-services/employee-development-records-api';
+import { BASE_PATH as STRUCTURE_PATH, BranchesService, DepartmentsService, DivisionsService, PositionsService, RegionsService, StrategicGroupsService } from './api/sidc-hris-services/structure-api';
 
 const appRoutes: Routes = [
   {
@@ -85,8 +86,9 @@ const appRoutes: Routes = [
   providers: [ 
     { provide: HTTP_INTERCEPTORS, useClass: ApiInterceptor, multi: true },
     { provide: BASE_PATH, useValue: environment.apiUrlForDWInventory },
-    { provide: EMPLOYEES_INFORMATION_PATH, useValue: environment.apiUrl},
-    { provide: EMPLOYEES_DEVELOPMENT_RECORDS_PATH, useValue: environment.apiUrl },
+    { provide: EMPLOYEES_INFORMATION_PATH, useValue: environment.apiUrlForHRIS},
+    { provide: EMPLOYEES_DEVELOPMENT_RECORDS_PATH, useValue: environment.apiUrlForHRIS },
+    { provide: STRUCTURE_PATH, useValue: environment.apiUrlForHRIS },
     AuthService,
     //ProjectReportTemplateService,
     CountriesService,
@@ -96,10 +98,17 @@ const appRoutes: Routes = [
     EmployeeGovernmentIdsService,
     EmployeeEmergencyContactsService,
     EmployeeCompensationsService,
+    EmployeeEducationsService,
     EmployeeTrainingParticipantsService,         
     EmployeePerformanceEvaluationsService,       
     EmployeeDisciplinaryCasesService,             
     DisciplinaryActionsService, 
+    PositionsService,
+    DepartmentsService,
+    BranchesService,
+    RegionsService,
+    DivisionsService,
+    StrategicGroupsService,
   ],
   bootstrap: [AppComponent]
 })

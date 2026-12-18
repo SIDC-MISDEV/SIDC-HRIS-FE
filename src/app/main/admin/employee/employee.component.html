@@ -3,11 +3,12 @@
     <app-content-header [contentHeader]="contentHeader"></app-content-header>
 
     <section id="employee-page">
+
       <!-- Filter card -->
-      <div class="card">
+      <!-- <div class="card">
         <div class="d-flex mt-1 justify-content-between">
           <div class="col-6 ml-1 align-items-center d-flex">
-            <h4 class="m-0">Employee Information</h4>
+            <h4 class="card-title">Employee Information</h4>
           </div>
           <div class="col-6 d-flex justify-content-end mr-1">
             <div class="mr-1 filter-head" (click)="toggleEmployeeInfoVisibility()">
@@ -72,29 +73,76 @@
             </div>
           </div>
         </form>
-      </div>
+      </div> -->
 
       <!-- Table card -->
       <div class="card">
-        <div class="row mt-1 mb-1">
-          <div class="col-md-6 col-12"></div>
-          <div class="col-md-6 col-12 d-flex justify-content-start justify-content-md-end">
-            <div class="d-flex align-items-center justify-content-end pr-1 pb-1 pb-md-0">
-              <button type="button" class="btn btn-outline-primary" (click)="openBulkUploadModal(bulkUploadModal)" rippleEffect>
-                <i data-feather="upload" class="d-sm-none d-inline-block mr-0 mr-sm-1"></i>
-                <span class="d-none d-sm-inline-block">Bulk Upload</span>
-              </button>
 
-              <a class="btn btn-primary ml-1" [routerLink]="['/admin/employee/add']" rippleEffect>
-                <i data-feather="plus" class="d-sm-none d-inline-block mr-0 mr-sm-1"></i>
-                <span class="d-none d-sm-inline-block">Add New Employee</span>
-              </a>
-            </div>
-          </div>
+        <!-- Toolbar -->
+        <div class="d-flex justify-content-end p-1">
+          <button type="button" class="btn btn-primary" (click)="openBulkUploadModal(bulkUploadModal)" rippleEffect>
+            <i data-feather="upload" class="d-sm-none mr-0"></i>
+            <span class="d-none d-sm-inline-block">Bulk Upload</span>
+          </button>
+
+          <!-- <a class="btn btn-primary ml-1" [routerLink]="['/admin/employee/add']" rippleEffect>
+            <i data-feather="plus" class="d-sm-none d-inline-block mr-0 mr-sm-1"></i>
+            <span class="d-none d-sm-inline-block">Add New Employee</span>
+          </a> -->
         </div>
 
+        <!-- Preview banner (CSV data shown below, Upload saves it) -->
+        <div class="preview-banner" *ngIf="isPreviewing">
+          <div class="preview-banner__top">
+            <div class="preview-banner__icon"><i data-feather="file-text"></i></div>
+
+            <div class="preview-banner__title">
+              <h6>Previewing {{ parsedEmployees.length }} employee(s)</h6>
+              <p>
+                From <strong>{{ selectedFile?.name }}</strong> &middot;
+                Not saved yet. Review the table, then click Upload.
+              </p>
+            </div>
+
+            <div class="preview-banner__actions">
+              <button type="button" class="btn btn-danger" (click)="discardPreview()" [disabled]="isUploading">
+                Cancel
+              </button>
+              <button type="button" class="btn btn-primary" (click)="uploadCsv()" [disabled]="isUploading">
+                <span *ngIf="isUploading" class="spinner-border spinner-border-sm mr-50"></span>
+                Upload
+              </button>
+            </div>
+          </div>
+
+          <!-- New items -->
+          <div class="preview-banner__section preview-banner__section--new" *ngIf="newItemsSummary.length">
+            <div class="preview-banner__section-title">
+              New items to be created
+              <small>Check the spelling: a typo creates a new entry.</small>
+            </div>
+            <div class="preview-banner__group" *ngFor="let g of newItemsSummary">
+              <span class="preview-banner__group-label">{{ g.label }} ({{ g.names.length }})</span>
+              <div class="preview-banner__chips">
+                <span class="preview-banner__chip" *ngFor="let n of g.names">{{ n }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Warnings -->
+          <ng-container *ngTemplateOutlet="messageList; context: { title: 'Warnings', items: uploadWarnings, type: 'warning' }"></ng-container>
+
+          <!-- Errors -->
+          <ng-container *ngTemplateOutlet="messageList; context: { title: 'Errors', items: uploadErrors, type: 'error' }"></ng-container>
+        </div>
+
+        <!-- Success message -->
+        <div class="alert alert-success mx-1 p-1" *ngIf="uploadSuccess">
+          Employees uploaded successfully.
+        </div>
+
+        <!-- Table -->
         <ngx-datatable
-          #table
           class="bootstrap core-bootstrap"
           [columnMode]="ColumnMode.force"
           [headerHeight]="40"
@@ -106,6 +154,7 @@
           [count]="page.totalCount"
           [offset]="page.pageNumber"
           [limit]="page.size"
+          [rowClass]="getRowClass"
           (page)="setPage($event)"
         >
           <ngx-datatable-column prop="employeeCode" name="Code" [width]="90" [sortable]="false"></ngx-datatable-column>
@@ -116,73 +165,107 @@
           <ngx-datatable-column prop="department" name="Department" [sortable]="false"></ngx-datatable-column>
           <ngx-datatable-column prop="immediateSuperior" name="Immediate Superior" [sortable]="false"></ngx-datatable-column>
 
-          <ngx-datatable-column name="Actions" [width]="90" [sortable]="false">
+          <!-- <ngx-datatable-column name="Actions" [width]="90" [sortable]="false">
             <ng-template ngx-datatable-cell-template let-row="row">
-              <div ngbDropdown container="body">
+              <div ngbDropdown container="body" *ngIf="!isPreviewing">
                 <button ngbDropdownToggle type="button" class="btn icon-btn btn-sm hide-arrow" rippleEffect>
-                  <span [data-feather]="'more-vertical'" [class]="'cursor-pointer'"></span>
+                  <span [data-feather]="'more-vertical'" class="cursor-pointer"></span>
                 </button>
                 <div ngbDropdownMenu>
                   <a [routerLink]="['/admin/employee/employee-details/view/', row.id]" ngbDropdownItem>
-                    <span [data-feather]="'eye'" [size]="16" [class]="'mr-50'"></span> View
+                    <span [data-feather]="'eye'" [size]="16" class="mr-50"></span> View
                   </a>
                   <a [routerLink]="['/admin/employee/employee-details/edit/', row.id]" ngbDropdownItem>
-                    <span [data-feather]="'edit'" [size]="16" [class]="'mr-50'"></span> Edit
+                    <span [data-feather]="'edit'" [size]="16" class="mr-50"></span> Edit
                   </a>
                 </div>
               </div>
             </ng-template>
-          </ngx-datatable-column>
+          </ngx-datatable-column> -->
         </ngx-datatable>
       </div>
     </section>
   </div>
 </div>
 
+<!-- Reusable warnings/errors list -->
+<ng-template #messageList let-title="title" let-items="items" let-type="type">
+  <div *ngIf="items.length" class="preview-banner__section preview-banner__section--{{ type }}">
+    <div class="preview-banner__section-title">
+      {{ title }} <span class="preview-banner__count">{{ items.length }}</span>
+    </div>
+    <ul class="preview-banner__list">
+      <li *ngFor="let item of items">{{ item }}</li>
+    </ul>
+  </div>
+</ng-template>
+
 <!-- Bulk Upload Modal -->
 <ng-template #bulkUploadModal let-modal>
-  <div class="modal-header">
-    <h5 class="modal-title">Bulk Upload Employees</h5>
-    <button type="button" class="close" aria-label="Close" (click)="modal.dismiss()">
-      <span aria-hidden="true">&times;</span>
-    </button>
-  </div>
+  <div class="bulk-modal">
 
-  <div class="modal-body">
-    <input #csvFileInput type="file" accept=".csv,text/csv" class="d-none"
-           (change)="onCsvFileSelected($event)" />
-
-    <div class="upload-dropzone" (click)="csvFileInput.click()">
-      <i data-feather="file-text" [size]="32"></i>
-      <p class="mb-0 mt-1" *ngIf="!selectedFile">Click to choose a <strong>.csv</strong> file</p>
-      <p class="mb-0 mt-1" *ngIf="selectedFile">
-        <strong>{{ selectedFile.name }}</strong>
-        <small class="text-muted d-block">{{ selectedFile.size / 1024 | number: '1.0-1' }} KB</small>
-      </p>
+    <!-- Header -->
+    <div class="bulk-modal__header">
+      <div class="bulk-modal__header-icon">
+        <i data-feather="users" [size]="20"></i>
+      </div>
+      <div class="bulk-modal__header-text">
+        <h5>Bulk Upload Employees</h5>
+        <p>Import multiple employees at once from a CSV file.</p>
+      </div>
+      <button type="button" class="bulk-modal__close" aria-label="Close" (click)="modal.dismiss()">&times;</button>
     </div>
 
-    <div class="alert alert-success mt-1 mb-0 p-1" *ngIf="parsedEmployees.length && !uploadErrors.length">
-      {{ parsedEmployees.length }} employee(s) ready to upload.
+    <!-- Body -->
+    <div class="bulk-modal__body">
+      <input id="csvFileInput" type="file" accept=".csv,text/csv" class="d-none" (change)="onCsvFileSelected($event)" />
+
+      <!-- Dropzone -->
+      <div class="bulk-modal__dropzone" [class.has-file]="selectedFile" (click)="openFilePicker()">
+        <div class="bulk-modal__dropzone-icon">
+          <i [attr.data-feather]="selectedFile ? 'check-circle' : 'upload-cloud'" [size]="28"></i>
+        </div>
+
+        <ng-container *ngIf="!selectedFile">
+          <h6>Click to choose a CSV file</h6>
+          <small>Only <strong>.csv</strong> files are supported</small>
+        </ng-container>
+
+        <ng-container *ngIf="selectedFile">
+          <h6>{{ selectedFile.name }}</h6>
+          <small>
+            {{ selectedFile.size / 1024 | number: '1.0-1' }} KB &middot; click to choose another file
+          </small>
+        </ng-container>
+      </div>
+
+      <!-- Errors -->
+      <div class="bulk-modal__errors" *ngIf="uploadErrors.length">
+        <div class="bulk-modal__errors-title">
+          <i data-feather="alert-circle" [size]="16"></i>
+          Please fix the following
+        </div>
+        <ul>
+          <li *ngFor="let err of uploadErrors">{{ err }}</li>
+        </ul>
+      </div>
+
+      <!-- Template download -->
+      <div class="bulk-modal__template">
+        <div>
+          <strong>Need the right format?</strong>
+          <small class="d-block">Start from our CSV template.</small>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="downloadTemplate()" rippleEffect>
+          <i data-feather="download" [size]="14" class="mr-50"></i>Template
+        </button>
+      </div>
     </div>
 
-    <div class="alert alert-danger mt-1 mb-0 p-1" *ngIf="uploadErrors.length">
-      <ul class="mb-0 pl-1">
-        <li *ngFor="let err of uploadErrors">{{ err }}</li>
-      </ul>
+    <!-- Footer -->
+    <div class="bulk-modal__footer">
+      <button type="button" class="btn btn-danger" (click)="modal.dismiss()" rippleEffect>Cancel</button>
     </div>
 
-    <a href="javascript:void(0)" class="d-inline-block mt-1" (click)="downloadTemplate()">
-      Download CSV template
-    </a>
-  </div>
-
-  <div class="modal-footer">
-    <button type="button" class="btn btn-secondary" (click)="modal.dismiss()">Cancel</button>
-    <button type="button" class="btn btn-primary"
-            [disabled]="!parsedEmployees.length || uploadErrors.length > 0 || isUploading"
-            (click)="uploadCsv(modal)">
-      <span *ngIf="isUploading" class="spinner-border spinner-border-sm mr-50"></span>
-      Upload
-    </button>
   </div>
 </ng-template>
