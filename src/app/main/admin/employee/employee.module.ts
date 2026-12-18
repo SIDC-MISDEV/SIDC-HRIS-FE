@@ -10,6 +10,7 @@ import { ContentHeaderModule } from 'app/layout/components/content-header/conten
 import { FormsModule } from '@angular/forms';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { Router, RouterModule } from '@angular/router';
+import { BranchesService, DepartmentsService, DivisionsService, PositionsService, RegionsService, StrategicGroupsService } from 'app/api/sidc-hris-services/structure-api';
 
 
 
@@ -24,6 +25,7 @@ import { Router, RouterModule } from '@angular/router';
     FormsModule,
     NgbModule,
     RouterModule
-  ]
+  ],
+  providers: [PositionsService, DepartmentsService, BranchesService, StrategicGroupsService, RegionsService, DivisionsService],
 })
 export class EmployeeModule { }

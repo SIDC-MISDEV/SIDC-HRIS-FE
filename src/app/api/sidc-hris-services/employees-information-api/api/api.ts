@@ -1,0 +1,17 @@
+export * from './employeeAddresses.service';
+import { EmployeeAddressesService } from './employeeAddresses.service';
+export * from './employeeAssignments.service';
+import { EmployeeAssignmentsService } from './employeeAssignments.service';
+export * from './employeeCompensations.service';
+import { EmployeeCompensationsService } from './employeeCompensations.service';
+export * from './employeeDependents.service';
+import { EmployeeDependentsService } from './employeeDependents.service';
+export * from './employeeEducations.service';
+import { EmployeeEducationsService } from './employeeEducations.service';
+export * from './employeeEmergencyContacts.service';
+import { EmployeeEmergencyContactsService } from './employeeEmergencyContacts.service';
+export * from './employeeGovernmentIds.service';
+import { EmployeeGovernmentIdsService } from './employeeGovernmentIds.service';
+export * from './employees.service';
+import { EmployeesService } from './employees.service';
+export const APIS = [EmployeeAddressesService, EmployeeAssignmentsService, EmployeeCompensationsService, EmployeeDependentsService, EmployeeEducationsService, EmployeeEmergencyContactsService, EmployeeGovernmentIdsService, EmployeesService];
