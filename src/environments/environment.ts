@@ -5,6 +5,8 @@
 export const environment = {
   production: false,
   hmr: false,
+  // apiUrlForHRIS: 'http://localhost:5000',
+  apiUrlForHRIS: 'https://staging.api.hris.ten.sidcoop.org',
   apiUrl: 'https://localhost:44377',
   apiVersion: '1',
   apiUrlForIdentity: 'https://staging.api.identity.ten.sidcoop.org',

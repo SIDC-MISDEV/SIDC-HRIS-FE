@@ -1,0 +1,118 @@
+<div class="page">
+  <!-- Search bar -->
+  <div class="search-bar">
+    <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+      <line x1="15" y1="15" x2="20" y2="20" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    <input
+      #searchInput
+      class="search-input"
+      type="text"
+      name="employeeSearch"
+      autocomplete="off"
+      aria-label="Search employees by name or employee number"
+      placeholder="Search by name or employee number"
+      [(ngModel)]="searchTerm"
+      (ngModelChange)="onSearch()"
+      (keydown.escape)="clearSearch()"
+    />
+    <button
+      *ngIf="searchTerm"
+      type="button"
+      class="search-clear"
+      aria-label="Clear search"
+      (click)="clearSearch(); searchInput.focus()">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+
+  <p class="result-count" *ngIf="!loading && !errorMessage">
+    Search Results: {{ filteredEmployees.length }} records found
+  </p>
+  <p class="result-count error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <!-- Results card -->
+  <div class="results-card">
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Service<br />Status</th>
+          <th>Employee<br />Number</th>
+          <th>Employee Name</th>
+          <th>Status</th>
+          <th>Position</th>
+          <th>Type of Business /<br />Department</th>
+          <th>Region /<br />Division</th>
+          <th>Work Address</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let e of pagedEmployees; trackBy: trackById"
+          class="clickable-row"
+          tabindex="0"
+          (click)="openEmployee(e)"
+          (keyup.enter)="openEmployee(e)">
+          <td [ngClass]="e.serviceStatus === 'Active' ? 'active' : 'separated'">
+            {{ e.serviceStatus }}
+          </td>
+          <td>{{ e.employeeNumber }}</td>
+          <td>
+            <span *ngIf="e.serviceStatus === 'Active' && e.link; else plainName" class="name-link">
+              {{ e.name }}
+            </span>
+            <ng-template #plainName>{{ e.name }}</ng-template>
+          </td>
+          <td>{{ e.status }}</td>
+          <td>{{ e.position }}</td>
+          <td>{{ e.department }}</td>
+          <td>{{ e.region }}</td>
+          <td>{{ e.address }}</td>
+        </tr>
+
+        <!-- Empty state -->
+        <tr *ngIf="!loading && !errorMessage && filteredEmployees.length === 0">
+          <td colspan="8">No employees found.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pager" *ngIf="!loading && !errorMessage && totalItems > 0">
+      <div class="pager__pill">
+        <!-- First -->
+        <button type="button" aria-label="First page" (click)="goToPage(1)" [disabled]="currentPage === 1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12M18 6l-6 6 6 6" /></svg>
+        </button>
+
+        <!-- Previous -->
+        <button type="button" aria-label="Previous page" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+        </button>
+
+        <!-- Page numbers -->
+        <button
+          type="button"
+          *ngFor="let p of pageWindow"
+          [class.active]="p === currentPage"
+          [attr.aria-current]="p === currentPage ? 'page' : null"
+          (click)="goToPage(p)">
+          {{ p }}
+        </button>
+
+        <!-- Next -->
+        <button type="button" aria-label="Next page" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+
+        <!-- Last -->
+        <button type="button" aria-label="Last page" (click)="goToPage(totalPages)" [disabled]="currentPage === totalPages">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M17 6v12" /></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,933 @@
+@import './icons.scss';
+
+$green: #4a7c1f;
+$green-dark: #2e5d10;
+$green-tint: #f1f7ec;
+$red: #b3261e;
+$red-light: #fde0de;
+$text: #1d2419;
+$muted: #667062;
+$line: #e3e8df;
+$line-soft: #eef1ec;
+$shadow: 0 1px 3px rgba(20, 30, 15, 0.08);
+$shadow-lg: 0 8px 24px rgba(20, 30, 15, 0.25);
+$font: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
+
+
+/* =============================================================================
+   1. PAGE LAYOUT
+   ========================================================================== */
+
+// :host {
+//   display: block;
+// }
+
+.overview-page {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 16px;
+  color: $text;
+  font-family: $font;
+}
+
+.left-col {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 16px;
+  width: 224px;
+}
+
+.right-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.state-msg {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 12px;
+  color: $muted;
+}
+
+.state-msg.error {
+  background: $red-light;
+  color: $red;
+}
+
+.empty-note {
+  padding: 20px;
+  font-size: 13px;
+  text-align: center;
+  color: $muted;
+}
+
+
+/* =============================================================================
+   2. SEARCH BAR
+   ========================================================================== */
+
+.record-search {
+  position: relative;
+  z-index: 20;
+  max-width: 895px;
+  margin: 16px auto 0;
+  padding: 0 16px;
+  color: $text;
+  font-family: $font;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 14px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 12px;
+  box-shadow: $shadow;
+}
+
+.search-bar:focus-within {
+  border-color: $green;
+  box-shadow: 0 0 0 3px rgba(74, 124, 31, 0.18);
+}
+
+.search-icon {
+  flex-shrink: 0;
+  color: $muted;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-family: inherit;
+  font-size: 14px;
+  color: $text;
+}
+
+.search-input::placeholder {
+  color: $muted;
+}
+
+.search-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: $muted;
+  cursor: pointer;
+}
+
+.search-clear:hover {
+  background: $green-tint;
+  color: $green;
+}
+
+.search-clear:focus-visible {
+  outline: 2px solid $green;
+}
+
+.search-results {
+  position: absolute;
+  top: 50px;
+  left: 16px;
+  right: 16px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 12px;
+  box-shadow: $shadow-lg;
+}
+
+.search-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.search-result.active {
+  background: $green-tint;
+}
+
+.result-name {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.result-info {
+  font-size: 12.5px;
+  color: $muted;
+}
+
+.search-note {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: $muted;
+}
+
+.search-note.error {
+  color: $red;
+}
+
+
+/* =============================================================================
+   3. CARDS
+   ========================================================================== */
+
+.card {
+  position: relative;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 12px;
+  box-shadow: $shadow;
+}
+
+.card-title {
+  margin: 0 0 20px;
+  padding-left: 10px;
+  border-left: 4px solid $green;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.card-title.centered {
+  padding-left: 0;
+  border-left: 0;
+  text-align: center;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  column-gap: 28px;
+}
+
+.info-grid.two-col {
+  grid-template-columns: 1fr 1fr;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 0;
+  border-bottom: 1px solid $line-soft;
+}
+
+.info-item.full {
+  grid-column: 1 / -1;
+}
+
+.label {
+  font-size: 12px;
+  color: $muted;
+}
+
+.value {
+  font-size: 14.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.edit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: $muted;
+  cursor: pointer;
+}
+
+.edit-btn:hover {
+  background: $green-tint;
+  color: $green;
+}
+
+.card-edit {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+}
+
+
+/* =============================================================================
+   4. PROFILE CARD
+   ========================================================================== */
+
+.profile-card {
+  padding: 20px 16px 22px;
+  background: #fff linear-gradient(135deg, $green-dark, $green) no-repeat;
+  background-size: 100% 76px;
+  text-align: center;
+}
+
+.avatar-wrap {
+  position: relative;
+  width: 120px;
+  margin: 0 auto 14px;
+}
+
+.avatar {
+  display: block;
+  width: 120px;
+  height: 120px;
+  background: #dfe4db;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-wrap .avatar-edit {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.emp-name {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.emp-no {
+  margin: 4px 0 14px;
+  font-size: 12.5px;
+  color: $muted;
+}
+
+.badge {
+  display: inline-block;
+  margin: 0 3px 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-active {
+  background: #d9f7c6;
+  color: $green-dark;
+}
+
+.badge-separated {
+  background: $red-light;
+  color: $red;
+}
+
+.badge-member {
+  background: #d6eefc;
+  color: #1b4f72;
+}
+
+
+/* =============================================================================
+   5. SIDE NAVIGATION
+   ========================================================================== */
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: $muted;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  background: $green-tint;
+  color: $text;
+}
+
+.nav-item.active {
+  background: $green-tint;
+  box-shadow: inset 3px 0 0 $green;
+  font-weight: 600;
+  color: $green-dark;
+}
+
+.side-nav .nav-icon {
+  width: 18px;
+  height: 18px;
+}
+
+
+/* =============================================================================
+   6. OVERVIEW
+   ========================================================================== */
+
+.cards-row {
+  display: flex;
+  gap: 16px;
+}
+
+.job-summary {
+  flex: 2.2;
+  padding: 24px 28px 44px;
+}
+
+.rank-comp {
+  flex: 1;
+  padding: 24px 28px 44px;
+}
+
+.action-row {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.action-card {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  max-width: 260px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid $line;
+  border-top: 3px solid $green;
+  border-radius: 12px;
+  box-shadow: $shadow;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.action-card:hover {
+  box-shadow: 0 4px 14px rgba(20, 30, 15, 0.15);
+}
+
+.action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: $green;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.action-text {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: $green-dark;
+}
+
+
+/* =============================================================================
+   7. PERSONAL INFORMATION
+   ========================================================================== */
+
+.personal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.personal-section .card {
+  padding: 24px 24px 46px;
+}
+
+.personal-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+}
+
+.gov-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  column-gap: 20px;
+}
+
+
+/* =============================================================================
+   8. TABLES (EDUCATION, MOVEMENT, TRAINING, DISCIPLINARY)
+   ========================================================================== */
+
+.data-card {
+  padding: 26px;
+}
+
+.scroll-area {
+  max-height: 480px;
+  overflow: auto;
+  border: 1px solid $line;
+  border-radius: 8px;
+}
+
+.education-card {
+  padding-bottom: 64px;
+}
+
+.scroll-area.tall {
+  max-height: none;
+  overflow: visible;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  text-align: center;
+
+  th,
+  td {
+    padding: 11px 12px;
+    border-right: 1px solid $line-soft;
+    border-bottom: 1px solid $line-soft;
+  }
+
+  th:last-child,
+  td:last-child {
+    border-right: 0;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    height: 38px;
+    background: #f6f8f4;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: $muted;
+  }
+
+  thead tr:nth-child(2) th {
+    top: 38px;
+  }
+
+  tbody tr:nth-child(even) td {
+    background: #fafbf9;
+  }
+
+  tbody tr:hover td {
+    background: $green-tint;
+  }
+
+  td.strong {
+    font-weight: 600;
+  }
+
+  td[colspan] {
+    padding: 32px 12px;
+    font-style: italic;
+    color: $muted;
+  }
+}
+
+.data-table.fixed {
+  table-layout: fixed;
+}
+
+.data-table.wide {
+  min-width: 1000px;
+}
+
+#tbl-training th:first-child,
+#tbl-training td:first-child,
+#tbl-disciplinary th:nth-child(3),
+#tbl-disciplinary td:nth-child(3) {
+  text-align: left;
+}
+
+
+/* =============================================================================
+   9. TABLE MENU (EXPAND, DOWNLOAD, PRINT)
+   ========================================================================== */
+
+.tbl-menu {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 5;
+}
+
+.menu-btn {
+  padding: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: $muted;
+  cursor: pointer;
+}
+
+.menu-btn:hover {
+  background: $green-tint;
+  color: $green;
+}
+
+.menu-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  min-width: 140px;
+  margin: 6px 0 0;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 8px;
+  box-shadow: $shadow-lg;
+  list-style: none;
+}
+
+.menu-list button {
+  width: 100%;
+  padding: 9px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-list button:hover {
+  background: $green-tint;
+  color: $green-dark;
+}
+
+.data-card.expanded {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 0 9999px rgba(15, 22, 12, 0.5);
+}
+
+.data-card.expanded .scroll-area {
+  flex: 1;
+  max-height: none;
+}
+
+
+/* =============================================================================
+   10. PERFORMANCE RECORDS
+   ========================================================================== */
+
+.performance-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pdf-row {
+  display: flex;
+  gap: 16px;
+  padding: 6px 4px 16px;
+  overflow-x: auto;
+}
+
+.pdf-card {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 140px;
+  height: 156px;
+  padding: 16px 12px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pdf-card:hover {
+  border-color: $green;
+}
+
+.pdf-card:disabled {
+  border-color: $line;
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pdf-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 7px;
+  background: #9fd48a;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: $green-dark;
+}
+
+.chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.rating-chart {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+
+  .grid {
+    stroke: $line-soft;
+  }
+
+  .tick {
+    font-size: 11px;
+    fill: $muted;
+  }
+
+  .line {
+    fill: none;
+    stroke: #f28c4e;
+    stroke-width: 3;
+  }
+
+  .dot {
+    fill: #f28c4e;
+    stroke: #fff;
+    stroke-width: 2;
+  }
+
+  .val {
+    font-size: 12px;
+    font-weight: 600;
+    fill: $text;
+  }
+
+  .xlabel {
+    font-size: 10.5px;
+    fill: $muted;
+  }
+}
+
+
+/* =============================================================================
+   11. EDIT MODAL
+   ========================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.modal-box {
+  display: flex;
+  flex-direction: column;
+  width: 94%;
+  max-width: 720px;
+  max-height: 90vh;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: $shadow-lg;
+}
+
+.modal-title {
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid $line;
+  font-size: 18px;
+}
+
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+}
+
+.form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  label {
+    font-size: 12px;
+    color: $muted;
+  }
+
+  input,
+  select {
+    padding: 8px 10px;
+    border: 1px solid $line;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+
+  input:focus,
+  select:focus {
+    border-color: $green;
+    box-shadow: 0 0 0 3px rgba(74, 124, 31, 0.18);
+    outline: none;
+  }
+}
+
+.form-item.full {
+  grid-column: 1 / -1;
+}
+
+.modal-error {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: $red;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid $line;
+
+  button {
+    padding: 8px 18px;
+    background: #fff;
+    border: 1px solid $line;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .btn-save {
+    background: $green;
+    border-color: $green;
+    color: #fff;
+  }
+}
+
+
+/* =============================================================================
+   12. RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+  .personal-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .gov-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .overview-page {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cards-row,
+  .action-row {
+    flex-direction: column;
+  }
+
+  .left-col {
+    position: static;
+    width: 100%;
+  }
+
+  .action-card {
+    width: 100%;
+    max-width: none;
+  }
+
+  .job-summary .info-grid.two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .personal-row {
+    grid-template-columns: 1fr;
+  }
+
+  .gov-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .modal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .data-card {
+    padding: 22px 16px 24px;
+  }
+}
